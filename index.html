@@ -439,40 +439,213 @@
 
         </div>
 
-        <!-- YOLOv11 Detection Summary Card -->
-        <div class="rounded-2xl bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div class="flex items-start sm:items-center gap-4">
-            <div id="yolo-badge-icon" class="w-12 h-12 rounded-2xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] flex items-center justify-center shrink-0 text-[#6B6A65]">
-              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
-                <circle cx="12" cy="12" r="3"/>
-              </svg>
+        <!-- YOLOv11 Laptop Live Webcam & Object Detection Card -->
+        <div class="rounded-2xl bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] overflow-hidden">
+          <!-- Card Header: Status Ringkasan + Mode Sumber Webcam -->
+          <div class="p-5 border-b border-[#E6E2D8] dark:border-[#2E2E2A] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex items-start sm:items-center gap-4">
+              <div id="yolo-badge-icon" class="w-12 h-12 rounded-2xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] flex items-center justify-center shrink-0 text-[#6B6A65]">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path d="M23 7l-7 5 7 5V7z"/>
+                  <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                </svg>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[11px] font-mono font-semibold tracking-wider uppercase text-[#6B6A65] dark:text-[#9E9C95]">
+                    DETEKSI HAMA &amp; PENYAKIT YOLOv11 • LIVE WEBCAM LAPTOP
+                  </span>
+                  <span id="yolo-status-tag" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#F6F4EF] dark:bg-[#141413] text-[#6B6A65]">
+                    MENUNGGU KAMERA
+                  </span>
+                </div>
+                <div class="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                  <h4 id="yolo-class-name" class="text-lg font-bold text-[#1C1C1A] dark:text-[#F4F3EE]">
+                    Kamera Laptop Standby
+                  </h4>
+                  <span class="text-xs font-mono text-[#6B6A65] dark:text-[#9E9C95]">
+                    Confidence: <strong id="yolo-conf-val" class="text-[#1C1C1A] dark:text-[#F4F3EE]">—</strong>
+                  </span>
+                  <span class="text-xs font-mono text-[#6B6A65] dark:text-[#9E9C95]">
+                    Jumlah Objek: <strong id="yolo-obj-count" class="text-[#1C1C1A] dark:text-[#F4F3EE]">0</strong>
+                  </span>
+                </div>
+              </div>
             </div>
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[11px] font-mono font-semibold tracking-wider uppercase text-[#6B6A65] dark:text-[#9E9C95]">
-                  DETEKSI HAMA &amp; PENYAKIT TANAMAN YOLOv11
-                </span>
-                <span id="yolo-status-tag" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#F6F4EF] dark:bg-[#141413] text-[#6B6A65]">
-                  MENUNGGU DATA
-                </span>
-              </div>
-              <div class="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                <h4 id="yolo-class-name" class="text-lg font-bold text-[#1C1C1A] dark:text-[#F4F3EE]">
-                  Menunggu Data Deteksi YOLO...
-                </h4>
-                <span class="text-xs font-mono text-[#6B6A65] dark:text-[#9E9C95]">
-                  Confidence: <strong id="yolo-conf-val" class="text-[#1C1C1A] dark:text-[#F4F3EE]">—</strong>
-                </span>
-                <span class="text-xs font-mono text-[#6B6A65] dark:text-[#9E9C95]">
-                  Jumlah Objek: <strong id="yolo-obj-count" class="text-[#1C1C1A] dark:text-[#F4F3EE]">—</strong>
-                </span>
-              </div>
+
+            <!-- Source Switcher: Python YOLO Stream vs Direct Browser Webcam -->
+            <div class="inline-flex p-1 rounded-full bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] self-start lg:self-center shrink-0">
+              <button id="yolo-mode-python" onclick="switchYoloSourceMode('python')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#1C1C1A] text-white dark:bg-[#F4F3EE] dark:text-[#1C1C1A] transition">
+                Stream Python YOLO
+              </button>
+              <button id="yolo-mode-browser" onclick="switchYoloSourceMode('browser')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-[#6B6A65] dark:text-[#9E9C95] transition">
+                Webcam Browser
+              </button>
             </div>
           </div>
 
-          <div class="text-[11px] font-mono text-[#6B6A65] dark:text-[#9E9C95] shrink-0">
-            Sumber: Python YOLO → Serial ESP32 → ThingsBoard
+          <!-- Card Body: Left Live Webcam Viewport + Right Detected Objects Panel -->
+          <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- Left 7 Cols: Live Webcam Feed & Controls -->
+            <div class="lg:col-span-7 flex flex-col space-y-3">
+              <!-- Controls Bar: Mode Python Local Server -->
+              <div id="yolo-ctrl-python" class="flex flex-wrap items-center gap-2">
+                <div class="flex-1 min-w-[200px] flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A]">
+                  <span class="text-[10px] font-mono uppercase text-[#6B6A65] shrink-0">Server Lokal</span>
+                  <input id="yolo-stream-url" type="text" value="http://127.0.0.1:5000" placeholder="http://127.0.0.1:5000" class="w-full bg-transparent text-xs font-mono text-[#1C1C1A] dark:text-[#F4F3EE] focus:outline-none">
+                </div>
+                <button id="btn-yolo-stream-toggle" onclick="togglePythonYoloStream()" class="px-4 py-2 rounded-xl bg-[#2E6F40] text-white text-xs font-semibold hover:opacity-90 transition flex items-center gap-1.5 shrink-0">
+                  <span class="w-2 h-2 rounded-full bg-white"></span>
+                  <span id="btn-yolo-stream-label">Hubungkan Stream</span>
+                </button>
+                <button onclick="captureWebcamSnapshot()" title="Simpan Snapshot PNG" class="px-3 py-2 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-medium text-[#1C1C1A] dark:text-[#F4F3EE] hover:border-[#2E6F40] transition shrink-0">
+                  Snapshot
+                </button>
+              </div>
+
+              <!-- Controls Bar: Mode Browser Direct Webcam -->
+              <div id="yolo-ctrl-browser" class="hidden flex-wrap items-center gap-2">
+                <select id="yolo-cam-select" onchange="restartBrowserWebcamIfActive()" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono text-[#1C1C1A] dark:text-[#F4F3EE] focus:outline-none">
+                  <option value="">Webcam Default Laptop</option>
+                </select>
+                <button id="btn-browser-cam-toggle" onclick="toggleBrowserWebcam()" class="px-4 py-2 rounded-xl bg-[#2E6F40] text-white text-xs font-semibold hover:opacity-90 transition flex items-center gap-1.5 shrink-0">
+                  <span class="w-2 h-2 rounded-full bg-white"></span>
+                  <span id="btn-browser-cam-label">Nyalakan Webcam</span>
+                </button>
+                <button id="btn-webcam-mirror" onclick="toggleWebcamMirror()" title="Balik Horizontal" class="px-3 py-2 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-medium text-[#1C1C1A] dark:text-[#F4F3EE] hover:border-[#2E6F40] transition shrink-0">
+                  Mirror
+                </button>
+                <button onclick="captureWebcamSnapshot()" title="Simpan Snapshot PNG" class="px-3 py-2 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-medium text-[#1C1C1A] dark:text-[#F4F3EE] hover:border-[#2E6F40] transition shrink-0">
+                  Snapshot
+                </button>
+              </div>
+
+              <!-- 16:9 Live Video Stage -->
+              <div class="relative w-full aspect-video rounded-2xl bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] overflow-hidden flex items-center justify-center">
+                <!-- MJPEG Stream from Laptop Python YOLOv11 -->
+                <img id="yolo-mjpeg-img" alt="Live Stream YOLOv11 Laptop" class="hidden w-full h-full object-contain bg-black" crossorigin="anonymous" />
+
+                <!-- Direct Browser Webcam Feed -->
+                <video id="yolo-webcam-video" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+
+                <!-- Standby Placeholder -->
+                <div id="yolo-cam-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 space-y-3 bg-[#141413]">
+                  <div class="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <path d="M23 7l-7 5 7 5V7z"/>
+                      <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                    </svg>
+                  </div>
+                  <div class="space-y-1 max-w-md">
+                    <div id="yolo-placeholder-title" class="text-sm font-semibold text-zinc-100">
+                      Live Webcam Laptop Belum Aktif
+                    </div>
+                    <p id="yolo-placeholder-desc" class="text-xs text-zinc-400 leading-relaxed">
+                      Jalankan <code class="font-mono text-emerald-400">yolo_laptop_stream.py</code> di laptop lalu klik <strong>Hubungkan Stream</strong> untuk menampilkan bounding box YOLOv11, atau pindah ke tab <strong>Webcam Browser</strong> untuk pratinjau langsung kamera laptop.
+                    </p>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <button onclick="quickStartActiveCamera()" class="px-4 py-2 rounded-full bg-[#2E6F40] text-white text-xs font-semibold hover:opacity-90 transition">
+                      Mulai Sekarang
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Top-Left Live Feed Status Pill -->
+                <div class="absolute top-3 left-3 z-10">
+                  <span id="yolo-feed-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-sm border border-white/10 text-[10px] font-mono font-semibold uppercase tracking-wider text-zinc-300">
+                    <span id="yolo-feed-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
+                    <span id="yolo-feed-text">STANDBY</span>
+                  </span>
+                </div>
+
+                <!-- Top-Right FPS & Object Count HUD -->
+                <div class="absolute top-3 right-3 z-10">
+                  <span id="yolo-fps-badge" class="px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-sm border border-white/10 text-[10px] font-mono font-medium uppercase tracking-wider text-zinc-200">
+                    FPS: — • 0 OBJ
+                  </span>
+                </div>
+
+                <!-- Bottom Info Bar -->
+                <div class="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
+                  <span id="yolo-res-badge" class="px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-sm border border-white/10 text-[10px] font-mono text-zinc-300">
+                    LAPTOP EDGE • COM7
+                  </span>
+                  <span id="yolo-last-ts" class="px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-sm border border-white/10 text-[10px] font-mono text-zinc-300">
+                    Update: —
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right 5 Cols: Ringkasan Kelas & Daftar Objek Terdeteksi -->
+            <div class="lg:col-span-5 flex flex-col justify-between space-y-3.5">
+              <!-- Per-Class Counter Grid (4 Target Kelas Cabai) -->
+              <div class="grid grid-cols-2 gap-2">
+                <div class="p-2.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] flex items-center justify-between">
+                  <div>
+                    <div class="text-[10px] font-mono uppercase text-[#6B6A65] dark:text-[#9E9C95]">Antraknosa</div>
+                    <div class="text-[10px] font-mono text-[#D97706]">Fungisida</div>
+                  </div>
+                  <span id="yolo-cnt-antraknosa" class="text-lg font-bold font-mono text-[#1C1C1A] dark:text-[#F4F3EE]">0</span>
+                </div>
+
+                <div class="p-2.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] flex items-center justify-between">
+                  <div>
+                    <div class="text-[10px] font-mono uppercase text-[#6B6A65] dark:text-[#9E9C95]">Cercospora</div>
+                    <div class="text-[10px] font-mono text-amber-600 dark:text-amber-400">Fungisida</div>
+                  </div>
+                  <span id="yolo-cnt-cercospora" class="text-lg font-bold font-mono text-[#1C1C1A] dark:text-[#F4F3EE]">0</span>
+                </div>
+
+                <div class="p-2.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] flex items-center justify-between">
+                  <div>
+                    <div class="text-[10px] font-mono uppercase text-[#6B6A65] dark:text-[#9E9C95]">Thrips</div>
+                    <div class="text-[10px] font-mono text-rose-600 dark:text-rose-400">Insektisida</div>
+                  </div>
+                  <span id="yolo-cnt-thrips" class="text-lg font-bold font-mono text-[#1C1C1A] dark:text-[#F4F3EE]">0</span>
+                </div>
+
+                <div class="p-2.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] flex items-center justify-between">
+                  <div>
+                    <div class="text-[10px] font-mono uppercase text-[#6B6A65] dark:text-[#9E9C95]">Virus / Lain</div>
+                    <div class="text-[10px] font-mono text-[#2E6F40] dark:text-emerald-400">Monitoring</div>
+                  </div>
+                  <span id="yolo-cnt-other" class="text-lg font-bold font-mono text-[#1C1C1A] dark:text-[#F4F3EE]">0</span>
+                </div>
+              </div>
+
+              <!-- Recommended Actuator Action Strip -->
+              <div id="yolo-action-box" class="px-3.5 py-2.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] flex items-center justify-between gap-2 text-xs">
+                <span class="font-mono text-[10px] uppercase tracking-wider text-[#6B6A65] dark:text-[#9E9C95]">Aksi Aktuator</span>
+                <span id="yolo-action-text" class="font-mono font-semibold text-[#1C1C1A] dark:text-[#F4F3EE] text-right">Standby — Menunggu Deteksi</span>
+              </div>
+
+              <!-- Scrollable Detected Objects List -->
+              <div class="flex-1 flex flex-col min-h-0 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] overflow-hidden">
+                <div class="px-3.5 py-2 border-b border-[#E6E2D8] dark:border-[#2E2E2A] flex items-center justify-between">
+                  <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#6B6A65] dark:text-[#9E9C95]">
+                    Objek Terdeteksi dari Webcam
+                  </span>
+                  <span id="yolo-list-count" class="px-2 py-0.5 rounded-full bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[10px] font-mono font-semibold text-[#1C1C1A] dark:text-[#F4F3EE]">
+                    0 objek
+                  </span>
+                </div>
+
+                <div id="yolo-objects-list" class="p-2.5 space-y-2 h-52 overflow-y-auto">
+                  <div class="h-full flex flex-col items-center justify-center text-center px-4 text-xs text-[#6B6A65] dark:text-[#9E9C95]">
+                    <span>Belum ada objek yang terdeteksi dari webcam.</span>
+                    <span class="text-[11px] font-mono mt-1 opacity-80">Objek bounding box YOLOv11 akan tampil otomatis di sini.</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Footer Pipeline Note -->
+              <div class="text-[11px] font-mono text-[#6B6A65] dark:text-[#9E9C95] flex items-center justify-between gap-2">
+                <span>Webcam Laptop → Python YOLOv11 → COM7 → ThingsBoard</span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -515,7 +688,7 @@
                   </span>
                 </div>
                 <p class="text-xs text-[#6B6A65] dark:text-[#9E9C95]">
-                  Relay CH1 (GPIO26) • Input: Kelembapan Tanah (3× YL-69) &amp; Suhu Udara
+                  Relay CH1 (GPIO14) • Input: Kelembapan Tanah (3× YL-69) &amp; Suhu Udara
                 </p>
               </div>
               <div class="flex items-center gap-3 shrink-0">
@@ -581,7 +754,7 @@
                   </span>
                 </div>
                 <p class="text-xs text-[#6B6A65] dark:text-[#9E9C95]">
-                  Relay CH4 (GPIO14) • Input YOLOv11: Kerusakan Hama Thrips
+                  Relay CH4 (GPIO26) • Input YOLOv11: Kerusakan Hama Thrips
                 </p>
               </div>
               <div class="flex items-center gap-3 shrink-0">
@@ -1114,12 +1287,22 @@
       // Time-series history for Chart.js & CSV Export (max 24 points)
       history: [],
 
-      // YOLOv11 state
+      // YOLOv11 Laptop Webcam & Object Detection state
       yolo: {
         label: null,
         conf: null,
-        count: null,
-        healthy: null
+        count: 0,
+        healthy: null,
+        objects: [],
+        fps: null,
+        resolution: null,
+        sourceMode: 'python', // 'python' | 'browser'
+        streamUrl: 'http://127.0.0.1:5000',
+        streamActive: false,
+        browserCamActive: false,
+        browserStream: null,
+        mirror: false,
+        pollTimer: null
       },
 
       // 4-Pump Fuzzy Mamdani Actuator state (sinkron dengan ESP32)
@@ -1494,13 +1677,139 @@
       }
     }
 
-    function updateYoloUI(cls, conf, count) {
-      const healthy = cls.toLowerCase().includes('sehat') || count === 0;
-      app.yolo = { label: cls, conf, count, healthy };
+    function classifyYoloPump(labelRaw) {
+      const lbl = String(labelRaw || '').toLowerCase();
+      if (lbl.includes('antraknosa') || lbl.includes('cercospora') || lbl.includes('bercak')) {
+        return { pump: 'Fungisida', badgeCls: 'bg-[#D97706]/15 text-[#D97706] border-[#D97706]/30', barCls: 'bg-[#D97706]', dotCls: 'bg-[#D97706]' };
+      }
+      if (lbl.includes('thrips') || lbl.includes('hama')) {
+        return { pump: 'Insektisida', badgeCls: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30', barCls: 'bg-rose-500', dotCls: 'bg-rose-500' };
+      }
+      if (lbl.includes('virus')) {
+        return { pump: 'Pantau', badgeCls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30', barCls: 'bg-amber-500', dotCls: 'bg-amber-500' };
+      }
+      return { pump: 'Aman', badgeCls: 'bg-[#2E6F40]/15 text-[#2E6F40] dark:text-emerald-300 border-[#2E6F40]/30', barCls: 'bg-[#2E6F40]', dotCls: 'bg-[#2E6F40]' };
+    }
 
-      document.getElementById('yolo-class-name').textContent = cls;
-      document.getElementById('yolo-conf-val').textContent = conf !== null ? `${conf.toFixed(1)}%` : '—';
-      document.getElementById('yolo-obj-count').textContent = count !== null ? `${count} Objek` : '—';
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderYoloObjectsList(objects, fallbackCls = null, fallbackConf = null, fallbackCount = 0) {
+      const listEl = document.getElementById('yolo-objects-list');
+      const countBadge = document.getElementById('yolo-list-count');
+      const actionText = document.getElementById('yolo-action-text');
+
+      let items = Array.isArray(objects) ? objects : [];
+      if (items.length === 0 && fallbackCls && fallbackCount > 0 && !String(fallbackCls).toLowerCase().includes('sehat')) {
+        items = [{
+          id: 1,
+          label: fallbackCls,
+          confidence: fallbackConf ?? 0,
+          bbox: null,
+          source: 'ThingsBoard'
+        }];
+      }
+
+      // Hitung jumlah per kelas target
+      let cntAnt = 0, cntCer = 0, cntThr = 0, cntOth = 0;
+      items.forEach(obj => {
+        const l = String(obj.label || '').toLowerCase();
+        if (l.includes('antraknosa')) cntAnt++;
+        else if (l.includes('cercospora') || l.includes('bercak')) cntCer++;
+        else if (l.includes('thrips')) cntThr++;
+        else if (!l.includes('sehat')) cntOth++;
+      });
+
+      document.getElementById('yolo-cnt-antraknosa').textContent = String(cntAnt);
+      document.getElementById('yolo-cnt-cercospora').textContent = String(cntCer);
+      document.getElementById('yolo-cnt-thrips').textContent = String(cntThr);
+      document.getElementById('yolo-cnt-other').textContent = String(cntOth);
+
+      const totalDisplay = items.length > 0 ? items.length : (fallbackCount || 0);
+      if (countBadge) countBadge.textContent = `${totalDisplay} objek`;
+
+      // Rekomendasi Aksi Aktuator
+      if (cntAnt + cntCer > 0 && cntThr > 0) {
+        actionText.textContent = 'Antre Fungisida (CH3) + Insektisida (CH4)';
+        actionText.className = 'font-mono font-semibold text-rose-600 dark:text-rose-400 text-right';
+      } else if (cntAnt + cntCer > 0) {
+        actionText.textContent = 'Aktifkan Pompa Fungisida (CH3 • GPIO23)';
+        actionText.className = 'font-mono font-semibold text-[#D97706] text-right';
+      } else if (cntThr > 0) {
+        actionText.textContent = 'Aktifkan Pompa Insektisida (CH4 • GPIO26)';
+        actionText.className = 'font-mono font-semibold text-rose-600 dark:text-rose-400 text-right';
+      } else if (cntOth > 0) {
+        actionText.textContent = 'Pantau Manual (Virus / Non-Semprot)';
+        actionText.className = 'font-mono font-semibold text-amber-600 dark:text-amber-400 text-right';
+      } else if (fallbackCls && String(fallbackCls).toLowerCase().includes('sehat')) {
+        actionText.textContent = 'Tanaman Sehat — Semua Pompa Pestisida OFF';
+        actionText.className = 'font-mono font-semibold text-[#2E6F40] text-right';
+      } else {
+        actionText.textContent = 'Standby — Menunggu Deteksi';
+        actionText.className = 'font-mono font-semibold text-[#6B6A65] text-right';
+      }
+
+      if (!listEl) return;
+      if (items.length === 0) {
+        listEl.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center px-4 text-xs text-[#6B6A65] dark:text-[#9E9C95]">
+            <span>${fallbackCls && String(fallbackCls).toLowerCase().includes('sehat') ? 'Frame aman — tidak ditemukan hama/penyakit.' : 'Belum ada objek yang terdeteksi dari webcam.'}</span>
+            <span class="text-[11px] font-mono mt-1 opacity-80">Objek bounding box YOLOv11 akan tampil otomatis di sini.</span>
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map((obj, idx) => {
+        const meta = classifyYoloPump(obj.label);
+        const confVal = Number(obj.confidence ?? 0);
+        const confClamped = Math.max(0, Math.min(100, confVal));
+        let bboxStr = obj.source ? `Via ${obj.source}` : 'Live Webcam';
+        if (Array.isArray(obj.bbox) && obj.bbox.length === 4) {
+          const [x1, y1, x2, y2] = obj.bbox.map(v => Math.round(Number(v)));
+          bboxStr = `Box [${x1},${y1}] • ${Math.max(0, x2 - x1)}×${Math.max(0, y2 - y1)}px`;
+        }
+        return `
+          <div class="p-2.5 rounded-xl bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full ${meta.dotCls} shrink-0"></span>
+                <span class="text-xs font-semibold text-[#1C1C1A] dark:text-[#F4F3EE] truncate">#${idx + 1} ${escapeHtml(obj.label)}</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-md border text-[10px] font-mono font-semibold shrink-0 ${meta.badgeCls}">${meta.pump}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="flex-1 h-1.5 rounded-full bg-[#E6E2D8] dark:bg-[#2E2E2A] overflow-hidden">
+                <div class="h-full rounded-full ${meta.barCls}" style="width: ${confClamped.toFixed(1)}%"></div>
+              </div>
+              <span class="text-[11px] font-mono font-semibold text-[#1C1C1A] dark:text-[#F4F3EE] w-11 text-right">${confClamped.toFixed(1)}%</span>
+            </div>
+            <div class="flex items-center justify-between text-[10px] font-mono text-[#6B6A65] dark:text-[#9E9C95]">
+              <span>${escapeHtml(bboxStr)}</span>
+              ${obj.duration_ms ? `<span>Fuzzy: ${(Number(obj.duration_ms) / 1000).toFixed(2)} dtk</span>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function updateYoloUI(cls, conf, count, objects = null, metaInfo = {}) {
+      const safeCls = cls || 'Daun Sehat';
+      const safeCount = count !== null && count !== undefined ? Number(count) : 0;
+      const healthy = safeCls.toLowerCase().includes('sehat') || safeCount === 0;
+
+      app.yolo.label = safeCls;
+      app.yolo.conf = conf;
+      app.yolo.count = safeCount;
+      app.yolo.healthy = healthy;
+      if (Array.isArray(objects)) app.yolo.objects = objects;
+
+      document.getElementById('yolo-class-name').textContent = safeCls;
+      document.getElementById('yolo-conf-val').textContent = (conf !== null && conf !== undefined && !Number.isNaN(conf)) ? `${Number(conf).toFixed(1)}%` : '—';
+      document.getElementById('yolo-obj-count').textContent = `${safeCount} Objek`;
 
       const tag = document.getElementById('yolo-status-tag');
       const iconBox = document.getElementById('yolo-badge-icon');
@@ -1516,11 +1825,368 @@
         tag.textContent = 'TERDETEKSI PENYAKIT';
         tag.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#D97706]/15 text-[#D97706]';
         iconBox.className = 'w-12 h-12 rounded-2xl bg-[#D97706]/10 border border-[#D97706]/30 flex items-center justify-center shrink-0 text-[#D97706]';
-        hudYolo.textContent = cls.toUpperCase();
+        hudYolo.textContent = safeCls.toUpperCase();
         hudYolo.className = 'text-[#D97706] font-bold';
       }
 
+      const fpsText = metaInfo.fps !== undefined && metaInfo.fps !== null ? Number(metaInfo.fps).toFixed(1) : (app.yolo.fps !== null ? Number(app.yolo.fps).toFixed(1) : '—');
+      document.getElementById('yolo-fps-badge').textContent = `FPS: ${fpsText} • ${safeCount} OBJ`;
+
+      if (metaInfo.resolution) {
+        app.yolo.resolution = metaInfo.resolution;
+        document.getElementById('yolo-res-badge').textContent = `LAPTOP EDGE • ${metaInfo.resolution}`;
+      }
+      if (metaInfo.timestamp) {
+        document.getElementById('yolo-last-ts').textContent = `Update: ${metaInfo.timestamp}`;
+      }
+
+      renderYoloObjectsList(Array.isArray(objects) ? objects : app.yolo.objects, safeCls, conf, safeCount);
       computeFuzzyMamdaniDurations();
+    }
+
+    // =========================================================================
+    // 3B. LIVE WEBCAM LAPTOP ENGINE (PYTHON YOLOv11 STREAM + BROWSER WEBCAM)
+    // =========================================================================
+    const YOLO_STORAGE_KEY = 'smart_agri_yolo_laptop_cfg_v1';
+
+    function loadYoloLaptopConfig() {
+      try {
+        const raw = localStorage.getItem(YOLO_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.streamUrl) {
+          app.yolo.streamUrl = parsed.streamUrl;
+          const inp = document.getElementById('yolo-stream-url');
+          if (inp) inp.value = parsed.streamUrl;
+        }
+        if (parsed.sourceMode === 'browser' || parsed.sourceMode === 'python') {
+          switchYoloSourceMode(parsed.sourceMode, false);
+        }
+      } catch (e) {
+        console.warn('Gagal muat konfigurasi YOLO Laptop:', e);
+      }
+    }
+
+    function saveYoloLaptopConfig() {
+      try {
+        localStorage.setItem(YOLO_STORAGE_KEY, JSON.stringify({
+          streamUrl: app.yolo.streamUrl,
+          sourceMode: app.yolo.sourceMode
+        }));
+      } catch (e) { /* ignore */ }
+    }
+
+    function setYoloFeedBadge(state, label) {
+      const dot = document.getElementById('yolo-feed-dot');
+      const txt = document.getElementById('yolo-feed-text');
+      if (!dot || !txt) return;
+      txt.textContent = label;
+      if (state === 'live') {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 dot-pulse';
+      } else if (state === 'webcam') {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400 dot-pulse';
+      } else if (state === 'error') {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+      } else {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-zinc-400';
+      }
+    }
+
+    function switchYoloSourceMode(mode, shouldSave = true) {
+      app.yolo.sourceMode = mode;
+      const btnPy = document.getElementById('yolo-mode-python');
+      const btnBr = document.getElementById('yolo-mode-browser');
+      const ctrlPy = document.getElementById('yolo-ctrl-python');
+      const ctrlBr = document.getElementById('yolo-ctrl-browser');
+
+      if (mode === 'python') {
+        stopBrowserWebcam();
+        btnPy.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#1C1C1A] text-white dark:bg-[#F4F3EE] dark:text-[#1C1C1A] transition';
+        btnBr.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold text-[#6B6A65] dark:text-[#9E9C95] transition';
+        ctrlPy.classList.remove('hidden');
+        ctrlPy.classList.add('flex');
+        ctrlBr.classList.add('hidden');
+        ctrlBr.classList.remove('flex');
+      } else {
+        stopPythonYoloStream();
+        btnBr.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#1C1C1A] text-white dark:bg-[#F4F3EE] dark:text-[#1C1C1A] transition';
+        btnPy.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold text-[#6B6A65] dark:text-[#9E9C95] transition';
+        ctrlBr.classList.remove('hidden');
+        ctrlBr.classList.add('flex');
+        ctrlPy.classList.add('hidden');
+        ctrlPy.classList.remove('flex');
+        populateBrowserCameraList();
+      }
+      if (shouldSave) saveYoloLaptopConfig();
+    }
+
+    function quickStartActiveCamera() {
+      if (app.yolo.sourceMode === 'python') {
+        if (!app.yolo.streamActive) togglePythonYoloStream();
+      } else {
+        if (!app.yolo.browserCamActive) toggleBrowserWebcam();
+      }
+    }
+
+    function togglePythonYoloStream() {
+      if (app.yolo.streamActive) {
+        stopPythonYoloStream();
+      } else {
+        startPythonYoloStream();
+      }
+    }
+
+    function startPythonYoloStream() {
+      stopBrowserWebcam();
+      const urlInput = document.getElementById('yolo-stream-url');
+      const baseUrl = (urlInput ? urlInput.value.trim() : 'http://127.0.0.1:5000').replace(/\/+$/, '');
+      app.yolo.streamUrl = baseUrl;
+      app.yolo.streamActive = true;
+      saveYoloLaptopConfig();
+
+      const img = document.getElementById('yolo-mjpeg-img');
+      const video = document.getElementById('yolo-webcam-video');
+      const placeholder = document.getElementById('yolo-cam-placeholder');
+      const btn = document.getElementById('btn-yolo-stream-toggle');
+      const lbl = document.getElementById('btn-yolo-stream-label');
+
+      video.classList.add('hidden');
+      img.onload = () => {
+        img.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        setYoloFeedBadge('live', 'LIVE • PYTHON YOLOv11');
+      };
+      img.onerror = () => {
+        if (!app.yolo.streamActive) return;
+        img.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        document.getElementById('yolo-placeholder-title').textContent = 'Stream Python Lokal Belum Terdeteksi';
+        document.getElementById('yolo-placeholder-desc').innerHTML =
+          `Tidak dapat terhubung ke <code class="font-mono text-amber-300">${escapeHtml(baseUrl)}/video_feed</code>. Pastikan <code class="font-mono text-emerald-400">yolo_laptop_stream.py</code> sedang berjalan di laptop Anda.`;
+        setYoloFeedBadge('error', 'MENUNGGU SERVER LOKAL');
+      };
+
+      img.src = `${baseUrl}/video_feed?t=${Date.now()}`;
+      setYoloFeedBadge('live', 'MENGHUBUNGKAN...');
+      btn.className = 'px-4 py-2 rounded-xl bg-[#DC2626] text-white text-xs font-semibold hover:opacity-90 transition flex items-center gap-1.5 shrink-0';
+      lbl.textContent = 'Putuskan Stream';
+
+      if (app.yolo.pollTimer) clearInterval(app.yolo.pollTimer);
+      pollPythonYoloDetections();
+      app.yolo.pollTimer = setInterval(pollPythonYoloDetections, 500);
+      logHttpConsole(`Menghubungkan live webcam Python YOLOv11 di ${baseUrl}...`, 'INFO');
+    }
+
+    function stopPythonYoloStream() {
+      app.yolo.streamActive = false;
+      if (app.yolo.pollTimer) {
+        clearInterval(app.yolo.pollTimer);
+        app.yolo.pollTimer = null;
+      }
+      const img = document.getElementById('yolo-mjpeg-img');
+      const placeholder = document.getElementById('yolo-cam-placeholder');
+      const btn = document.getElementById('btn-yolo-stream-toggle');
+      const lbl = document.getElementById('btn-yolo-stream-label');
+
+      if (img) {
+        img.onload = null;
+        img.onerror = null;
+        img.src = '';
+        img.classList.add('hidden');
+      }
+      if (!app.yolo.browserCamActive && placeholder) {
+        placeholder.classList.remove('hidden');
+        document.getElementById('yolo-placeholder-title').textContent = 'Live Webcam Laptop Belum Aktif';
+        setYoloFeedBadge('idle', 'STANDBY');
+      }
+      if (btn) btn.className = 'px-4 py-2 rounded-xl bg-[#2E6F40] text-white text-xs font-semibold hover:opacity-90 transition flex items-center gap-1.5 shrink-0';
+      if (lbl) lbl.textContent = 'Hubungkan Stream';
+    }
+
+    async function pollPythonYoloDetections() {
+      if (!app.yolo.streamActive) return;
+      try {
+        const res = await fetch(`${app.yolo.streamUrl}/detections`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const objs = Array.isArray(data.objects) ? data.objects : [];
+        const domCls = data.dominant_class || (objs.length > 0 ? objs[0].label : 'Daun Sehat');
+        const maxConf = data.max_confidence !== undefined && data.max_confidence !== null
+          ? Number(data.max_confidence)
+          : (objs.length > 0 ? Math.max(...objs.map(o => Number(o.confidence || 0))) : 0);
+        const cnt = data.object_count !== undefined ? Number(data.object_count) : objs.length;
+
+        app.yolo.fps = data.fps ?? null;
+        updateYoloUI(domCls, maxConf, cnt, objs, {
+          fps: data.fps ?? null,
+          resolution: data.resolution || null,
+          timestamp: data.timestamp || new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        });
+      } catch (e) {
+        // Diam saat server lokal belum aktif agar console tidak penuh
+      }
+    }
+
+    async function populateBrowserCameraList() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cams = devices.filter(d => d.kind === 'videoinput');
+        const sel = document.getElementById('yolo-cam-select');
+        if (!sel || cams.length === 0) return;
+        const prevVal = sel.value;
+        sel.innerHTML = cams.map((c, idx) =>
+          `<option value="${escapeHtml(c.deviceId)}">${escapeHtml(c.label || `Webcam Laptop ${idx + 1}`)}</option>`
+        ).join('');
+        if (prevVal && cams.some(c => c.deviceId === prevVal)) {
+          sel.value = prevVal;
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    async function toggleBrowserWebcam() {
+      if (app.yolo.browserCamActive) {
+        stopBrowserWebcam();
+      } else {
+        await startBrowserWebcam();
+      }
+    }
+
+    async function restartBrowserWebcamIfActive() {
+      if (app.yolo.browserCamActive) {
+        stopBrowserWebcam();
+        await startBrowserWebcam();
+      }
+    }
+
+    async function startBrowserWebcam() {
+      stopPythonYoloStream();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        logHttpConsole('Browser tidak mendukung akses webcam (getUserMedia). Pastikan membuka via HTTPS / localhost.', 'ERR');
+        return;
+      }
+      const sel = document.getElementById('yolo-cam-select');
+      const deviceId = sel ? sel.value : '';
+      const constraints = {
+        video: deviceId ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } } : { width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      };
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        app.yolo.browserStream = stream;
+        app.yolo.browserCamActive = true;
+
+        const video = document.getElementById('yolo-webcam-video');
+        const img = document.getElementById('yolo-mjpeg-img');
+        const placeholder = document.getElementById('yolo-cam-placeholder');
+        const btn = document.getElementById('btn-browser-cam-toggle');
+        const lbl = document.getElementById('btn-browser-cam-label');
+
+        img.classList.add('hidden');
+        video.srcObject = stream;
+        video.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+
+        video.onloadedmetadata = () => {
+          const track = stream.getVideoTracks()[0];
+          const settings = track ? track.getSettings() : {};
+          const resStr = `${video.videoWidth || settings.width || 640}×${video.videoHeight || settings.height || 480}`;
+          const fpsStr = settings.frameRate ? Number(settings.frameRate).toFixed(0) : '30';
+          document.getElementById('yolo-res-badge').textContent = `WEBCAM LAPTOP • ${resStr}`;
+          document.getElementById('yolo-fps-badge').textContent = `FPS: ${fpsStr} • ${app.yolo.count || 0} OBJ`;
+          document.getElementById('yolo-last-ts').textContent = `Aktif: ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        };
+
+        setYoloFeedBadge('webcam', 'LIVE • WEBCAM LAPTOP');
+        btn.className = 'px-4 py-2 rounded-xl bg-[#DC2626] text-white text-xs font-semibold hover:opacity-90 transition flex items-center gap-1.5 shrink-0';
+        lbl.textContent = 'Matikan Webcam';
+        populateBrowserCameraList();
+        logHttpConsole('Webcam laptop berhasil diaktifkan langsung di browser.', 'OK');
+      } catch (err) {
+        setYoloFeedBadge('error', 'IZIN KAMERA DITOLAK');
+        document.getElementById('yolo-placeholder-title').textContent = 'Gagal Mengakses Webcam Laptop';
+        document.getElementById('yolo-placeholder-desc').textContent = `Error: ${err.message}. Pastikan izin kamera diizinkan di browser dan tidak sedang dipakai aplikasi lain.`;
+        logHttpConsole(`Gagal membuka webcam: ${err.message}`, 'ERR');
+      }
+    }
+
+    function stopBrowserWebcam() {
+      if (app.yolo.browserStream) {
+        app.yolo.browserStream.getTracks().forEach(t => t.stop());
+        app.yolo.browserStream = null;
+      }
+      app.yolo.browserCamActive = false;
+
+      const video = document.getElementById('yolo-webcam-video');
+      const placeholder = document.getElementById('yolo-cam-placeholder');
+      const btn = document.getElementById('btn-browser-cam-toggle');
+      const lbl = document.getElementById('btn-browser-cam-label');
+
+      if (video) {
+        video.srcObject = null;
+        video.classList.add('hidden');
+      }
+      if (!app.yolo.streamActive && placeholder) {
+        placeholder.classList.remove('hidden');
+        document.getElementById('yolo-placeholder-title').textContent = 'Live Webcam Laptop Belum Aktif';
+        setYoloFeedBadge('idle', 'STANDBY');
+      }
+      if (btn) btn.className = 'px-4 py-2 rounded-xl bg-[#2E6F40] text-white text-xs font-semibold hover:opacity-90 transition flex items-center gap-1.5 shrink-0';
+      if (lbl) lbl.textContent = 'Nyalakan Webcam';
+    }
+
+    function toggleWebcamMirror() {
+      app.yolo.mirror = !app.yolo.mirror;
+      const video = document.getElementById('yolo-webcam-video');
+      const btn = document.getElementById('btn-webcam-mirror');
+      if (video) {
+        video.style.transform = app.yolo.mirror ? 'scaleX(-1)' : 'none';
+      }
+      if (btn) {
+        btn.className = app.yolo.mirror
+          ? 'px-3 py-2 rounded-xl bg-[#1C1C1A] dark:bg-[#F4F3EE] text-white dark:text-[#1C1C1A] text-xs font-semibold transition shrink-0'
+          : 'px-3 py-2 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-medium text-[#1C1C1A] dark:text-[#F4F3EE] hover:border-[#2E6F40] transition shrink-0';
+      }
+    }
+
+    function captureWebcamSnapshot() {
+      const video = document.getElementById('yolo-webcam-video');
+      const img = document.getElementById('yolo-mjpeg-img');
+      const canvas = document.createElement('canvas');
+      let ctx = null;
+
+      if (app.yolo.browserCamActive && video && video.videoWidth > 0) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx = canvas.getContext('2d');
+        if (app.yolo.mirror) {
+          ctx.translate(canvas.width, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      } else if (app.yolo.streamActive && img && img.naturalWidth > 0) {
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        ctx = canvas.getContext('2d');
+        try {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        } catch (e) {
+          logHttpConsole('Snapshot stream gagal (CORS). Pastikan server Python mengirim header Access-Control-Allow-Origin: *.', 'WARN');
+          return;
+        }
+      } else {
+        logHttpConsole('Aktifkan webcam atau hubungkan stream terlebih dahulu untuk mengambil snapshot.', 'WARN');
+        return;
+      }
+
+      const link = document.createElement('a');
+      link.download = `yolo_webcam_cabai_${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      logHttpConsole('Snapshot webcam berhasil diunduh.', 'OK');
     }
 
     // =========================================================================
@@ -2221,11 +2887,11 @@
       const clsE  = extractTelemetryEntry(visionJson, TELEMETRY_KEY_ALIASES.disease, 0);
       const confE = extractTelemetryEntry(visionJson, TELEMETRY_KEY_ALIASES.conf, 0);
       const cntE  = extractTelemetryEntry(visionJson, TELEMETRY_KEY_ALIASES.objCount, 0);
-      if (clsE && clsE.val !== null) {
+      if (clsE && clsE.val !== null && !app.yolo.streamActive) {
         const cls  = String(clsE.val);
         const conf = confE ? Number(confE.val) : null;
         const cnt  = cntE ? Math.round(Number(cntE.val)) : 0;
-        updateYoloUI(cls, conf, cnt);
+        updateYoloUI(cls, conf, cnt, null, { timestamp: formattedTs });
       }
     }
 
@@ -3477,6 +4143,7 @@
     window.onload = function () {
       try {
         loadSavedConfig();
+        loadYoloLaptopConfig();
         init3DChamber();
         initAnalyticsCharts();
         animate3DLoop();
