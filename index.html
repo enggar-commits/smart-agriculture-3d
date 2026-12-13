@@ -495,7 +495,7 @@
               <!-- Controls Bar: Mode Web Online ONNX (Default) -->
               <div id="yolo-ctrl-onnx" class="space-y-2">
                 <div class="flex flex-wrap items-center gap-2">
-                  <select id="yolo-cam-select" onchange="restartOnnxWebcamIfActive()" class="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono text-[#1C1C1A] dark:text-[#F4F3EE] focus:outline-none">
+                  <select id="yolo-cam-select" onchange="onBrowserCameraSelectChange()" class="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono text-[#1C1C1A] dark:text-[#F4F3EE] focus:outline-none">
                     <option value="">Webcam Default Perangkat</option>
                   </select>
                   <button id="btn-onnx-cam-toggle" onclick="toggleOnnxWebcam()" class="px-4 py-2 rounded-xl bg-[#2E6F40] text-white text-xs font-semibold hover:opacity-90 transition flex items-center gap-1.5 shrink-0">
@@ -658,21 +658,38 @@
                 </div>
               </div>
 
-              <!-- Scrollable Detected Objects List -->
+              <!-- Scrollable Detected Objects & Persistent History Log (localStorage) -->
               <div class="flex-1 flex flex-col min-h-0 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] overflow-hidden">
-                <div class="px-3.5 py-2 border-b border-[#E6E2D8] dark:border-[#2E2E2A] flex items-center justify-between">
-                  <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#6B6A65] dark:text-[#9E9C95]">
-                    Objek Terdeteksi dari Webcam
-                  </span>
-                  <span id="yolo-list-count" class="px-2 py-0.5 rounded-full bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[10px] font-mono font-semibold text-[#1C1C1A] dark:text-[#F4F3EE]">
-                    0 objek
-                  </span>
+                <div class="px-3 py-2 border-b border-[#E6E2D8] dark:border-[#2E2E2A] flex flex-wrap items-center justify-between gap-2">
+                  <div class="inline-flex items-center gap-1">
+                    <button id="yolo-tab-live" onclick="switchYoloPanelTab('live')" class="px-2.5 py-1 rounded-lg bg-[#1C1C1A] dark:bg-[#F4F3EE] text-white dark:text-[#1C1C1A] text-[10px] font-mono font-semibold uppercase tracking-wider transition">
+                      Objek (<span id="yolo-list-count">0</span>)
+                    </button>
+                    <button id="yolo-tab-history" onclick="switchYoloPanelTab('history')" class="px-2.5 py-1 rounded-lg text-[#6B6A65] dark:text-[#9E9C95] hover:text-[#1C1C1A] dark:hover:text-white text-[10px] font-mono font-semibold uppercase tracking-wider transition">
+                      Riwayat (<span id="yolo-hist-count">0</span>)
+                    </button>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="exportYoloHistoryJSON()" title="Unduh Riwayat Deteksi JSON" class="px-2 py-0.5 rounded-md bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[10px] font-mono text-[#2E6F40] hover:border-[#2E6F40] transition">
+                      JSON
+                    </button>
+                    <button onclick="clearYoloDetectionHistory()" title="Hapus Riwayat di localStorage" class="px-2 py-0.5 rounded-md bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[10px] font-mono text-[#6B6A65] hover:text-[#DC2626] hover:border-[#DC2626] transition">
+                      Hapus
+                    </button>
+                  </div>
                 </div>
 
                 <div id="yolo-objects-list" class="p-2.5 space-y-2 h-48 overflow-y-auto">
                   <div class="h-full flex flex-col items-center justify-center text-center px-4 text-xs text-[#6B6A65] dark:text-[#9E9C95]">
                     <span>Belum ada objek yang terdeteksi dari webcam.</span>
                     <span class="text-[11px] font-mono mt-1 opacity-80">Nyalakan kamera untuk deteksi YOLOv11 real-time di browser.</span>
+                  </div>
+                </div>
+
+                <div id="yolo-history-list" class="hidden p-2.5 space-y-2 h-48 overflow-y-auto">
+                  <div class="h-full flex flex-col items-center justify-center text-center px-4 text-xs text-[#6B6A65] dark:text-[#9E9C95]">
+                    <span>Belum ada riwayat deteksi tersimpan di localStorage.</span>
+                    <span class="text-[11px] font-mono mt-1 opacity-80">Riwayat otomatis tersimpan saat objek terdeteksi atau dikirim ke ESP32.</span>
                   </div>
                 </div>
               </div>
@@ -1342,6 +1359,8 @@
         onnxLoopBusy: false,
         onnxRafId: null,
         browserStream: null,
+        selectedDeviceId: '',
+        selectedCameraLabel: '',
         mirror: false,
         streamUrl: 'http://127.0.0.1:5000',
         streamActive: false,
@@ -1359,7 +1378,13 @@
         autoCloudEnabled: false,
         samplingIntervalMs: 60 * 60 * 1000,
         lastCloudDispatchMs: 0,
-        autoCloudTimer: null
+        autoCloudTimer: null,
+        // Persistensi Riwayat Deteksi di localStorage
+        panelTab: 'live',
+        detectionLog: [],
+        lastPersistSnapMs: 0,
+        lastPersistLogMs: 0,
+        lastLoggedSignature: ''
       },
 
       // 4-Pump Fuzzy Mamdani Actuator state (sinkron dengan ESP32)
@@ -1902,7 +1927,7 @@
       document.getElementById('yolo-cnt-other').textContent = String(cntOth);
 
       const totalDisplay = items.length > 0 ? items.length : (fallbackCount || 0);
-      if (countBadge) countBadge.textContent = `${totalDisplay} objek`;
+      if (countBadge) countBadge.textContent = String(totalDisplay);
 
       if (app.yolo.stableFungCount > 0 && app.yolo.stableInsekCount > 0) {
         actionText.textContent = `Fungisida ${app.yolo.fuzzyFungSec.toFixed(2)}s + Insektisida ${app.yolo.fuzzyInsekSec.toFixed(2)}s`;
@@ -2018,47 +2043,310 @@
 
       renderYoloObjectsList(Array.isArray(objects) ? objects : app.yolo.objects, safeCls, conf, safeCount);
       computeFuzzyMamdaniDurations();
+
+      if (!metaInfo.skipPersist) {
+        persistYoloDetectionSnapshot({
+          label: safeCls,
+          conf: conf !== null && conf !== undefined ? Number(conf) : 0,
+          count: safeCount,
+          objects: Array.isArray(objects) ? objects : app.yolo.objects,
+          resolution: metaInfo.resolution || app.yolo.resolution || null,
+          timestamp: metaInfo.timestamp || new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        });
+      }
     }
 
     // =========================================================================
     // 3B. IN-BROWSER YOLOv11 ONNX ENGINE + CLOUD DISPATCH (NO POWERSHELL)
     // =========================================================================
     const YOLO_STORAGE_KEY = 'smart_agri_yolo_onnx_cfg_v2';
+    const YOLO_HISTORY_STORAGE_KEY = 'smart_agri_yolo_detection_log_v1';
+    const YOLO_MAX_HISTORY_ITEMS = 30;
     const yoloPrepCanvas = document.createElement('canvas');
     yoloPrepCanvas.width = 640;
     yoloPrepCanvas.height = 640;
     const yoloPrepCtx = yoloPrepCanvas.getContext('2d', { willReadFrequently: true });
     const yoloTensorBuf = new Float32Array(3 * 640 * 640);
 
+    function switchYoloPanelTab(tab) {
+      app.yolo.panelTab = tab === 'history' ? 'history' : 'live';
+      const btnLive = document.getElementById('yolo-tab-live');
+      const btnHist = document.getElementById('yolo-tab-history');
+      const listLive = document.getElementById('yolo-objects-list');
+      const listHist = document.getElementById('yolo-history-list');
+
+      if (app.yolo.panelTab === 'history') {
+        if (btnHist) btnHist.className = 'px-2.5 py-1 rounded-lg bg-[#1C1C1A] dark:bg-[#F4F3EE] text-white dark:text-[#1C1C1A] text-[10px] font-mono font-semibold uppercase tracking-wider transition';
+        if (btnLive) btnLive.className = 'px-2.5 py-1 rounded-lg text-[#6B6A65] dark:text-[#9E9C95] hover:text-[#1C1C1A] dark:hover:text-white text-[10px] font-mono font-semibold uppercase tracking-wider transition';
+        if (listLive) listLive.classList.add('hidden');
+        if (listHist) listHist.classList.remove('hidden');
+        renderYoloHistoryList();
+      } else {
+        if (btnLive) btnLive.className = 'px-2.5 py-1 rounded-lg bg-[#1C1C1A] dark:bg-[#F4F3EE] text-white dark:text-[#1C1C1A] text-[10px] font-mono font-semibold uppercase tracking-wider transition';
+        if (btnHist) btnHist.className = 'px-2.5 py-1 rounded-lg text-[#6B6A65] dark:text-[#9E9C95] hover:text-[#1C1C1A] dark:hover:text-white text-[10px] font-mono font-semibold uppercase tracking-wider transition';
+        if (listHist) listHist.classList.add('hidden');
+        if (listLive) listLive.classList.remove('hidden');
+      }
+    }
+
+    function sanitizeObjectsForStorage(objects) {
+      if (!Array.isArray(objects)) return [];
+      return objects.slice(0, 20).map((o, idx) => ({
+        id: idx + 1,
+        label: String(o.label || ''),
+        confidence: Number(Number(o.confidence || 0).toFixed(1)),
+        bbox: Array.isArray(o.bbox) && o.bbox.length === 4 ? o.bbox.map(v => Math.round(Number(v))) : null,
+        pump: classifyYoloPump(o.label).key
+      }));
+    }
+
+    function saveYoloHistoryPayload(lastSnapshot) {
+      try {
+        const payload = {
+          lastSnapshot: lastSnapshot || null,
+          history: app.yolo.detectionLog.slice(0, YOLO_MAX_HISTORY_ITEMS)
+        };
+        localStorage.setItem(YOLO_HISTORY_STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        console.warn('Gagal menyimpan riwayat deteksi YOLO ke localStorage:', e);
+      }
+    }
+
+    function persistYoloDetectionSnapshot(snap, forceLog = false, dispatchedToCloud = false) {
+      const now = Date.now();
+      const compactObjs = sanitizeObjectsForStorage(snap.objects);
+      const signature = `${snap.label}|${snap.count}|${compactObjs.map(o => o.label).join(',')}`;
+
+      const snapshotObj = {
+        label: snap.label,
+        conf: Number((snap.conf || 0).toFixed(1)),
+        count: Number(snap.count || 0),
+        objects: compactObjs,
+        fuzzyFungSec: Number((app.yolo.fuzzyFungSec || 0).toFixed(2)),
+        fuzzyInsekSec: Number((app.yolo.fuzzyInsekSec || 0).toFixed(2)),
+        resolution: snap.resolution || app.yolo.resolution || null,
+        timestamp: snap.timestamp || new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        savedAtIso: new Date().toISOString()
+      };
+
+      const shouldAddLog = forceLog || (
+        snapshotObj.count > 0 &&
+        (signature !== app.yolo.lastLoggedSignature || (now - app.yolo.lastPersistLogMs >= 5000))
+      );
+
+      if (shouldAddLog) {
+        app.yolo.lastLoggedSignature = signature;
+        app.yolo.lastPersistLogMs = now;
+        app.yolo.detectionLog.unshift({
+          savedAtIso: snapshotObj.savedAtIso,
+          timestamp: snapshotObj.timestamp,
+          label: snapshotObj.label,
+          conf: snapshotObj.conf,
+          count: snapshotObj.count,
+          fuzzyFungSec: snapshotObj.fuzzyFungSec,
+          fuzzyInsekSec: snapshotObj.fuzzyInsekSec,
+          dispatchedToCloud: Boolean(dispatchedToCloud),
+          objects: compactObjs
+        });
+        if (app.yolo.detectionLog.length > YOLO_MAX_HISTORY_ITEMS) {
+          app.yolo.detectionLog.length = YOLO_MAX_HISTORY_ITEMS;
+        }
+        renderYoloHistoryList();
+      }
+
+      // Throttle penyimpanan snapshot saat inferensi live agar ringan (tiap 1.5 dtk atau saat log bertambah)
+      if (forceLog || shouldAddLog || (now - app.yolo.lastPersistSnapMs >= 1500)) {
+        app.yolo.lastPersistSnapMs = now;
+        saveYoloHistoryPayload(snapshotObj);
+      }
+    }
+
+    function renderYoloHistoryList() {
+      const histEl = document.getElementById('yolo-history-list');
+      const histCountEl = document.getElementById('yolo-hist-count');
+      const items = app.yolo.detectionLog || [];
+      if (histCountEl) histCountEl.textContent = String(items.length);
+      if (!histEl) return;
+
+      if (items.length === 0) {
+        histEl.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center px-4 text-xs text-[#6B6A65] dark:text-[#9E9C95]">
+            <span>Belum ada riwayat deteksi tersimpan di localStorage.</span>
+            <span class="text-[11px] font-mono mt-1 opacity-80">Riwayat otomatis tersimpan saat objek terdeteksi atau dikirim ke ESP32.</span>
+          </div>`;
+        return;
+      }
+
+      histEl.innerHTML = items.map((entry) => {
+        const meta = classifyYoloPump(entry.label);
+        const dtStr = entry.savedAtIso
+          ? new Date(entry.savedAtIso).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          : (entry.timestamp || '—');
+        const cloudTag = entry.dispatchedToCloud
+          ? '<span class="px-1.5 py-0.5 rounded bg-[#2E6F40]/15 text-[#2E6F40] text-[9px] font-mono font-semibold">CLOUD TX</span>'
+          : '';
+        const durParts = [];
+        if (entry.fuzzyFungSec > 0) durParts.push(`Fung ${Number(entry.fuzzyFungSec).toFixed(2)}s`);
+        if (entry.fuzzyInsekSec > 0) durParts.push(`Insek ${Number(entry.fuzzyInsekSec).toFixed(2)}s`);
+        const durInfo = durParts.length > 0 ? durParts.join(' • ') : 'Pompa OFF';
+
+        return `
+          <div class="p-2.5 rounded-xl bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-2 h-2 rounded-full ${meta.dotCls} shrink-0"></span>
+                <span class="text-xs font-semibold text-[#1C1C1A] dark:text-[#F4F3EE] truncate">${escapeHtml(entry.label)}</span>
+                <span class="text-[10px] font-mono text-[#6B6A65]">(${entry.count} obj • ${Number(entry.conf || 0).toFixed(1)}%)</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">${cloudTag}</div>
+            </div>
+            <div class="flex items-center justify-between text-[10px] font-mono text-[#6B6A65] dark:text-[#9E9C95]">
+              <span>${escapeHtml(dtStr)}</span>
+              <span>${escapeHtml(durInfo)}</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function loadYoloDetectionHistory() {
+      try {
+        const raw = localStorage.getItem(YOLO_HISTORY_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.history)) {
+          app.yolo.detectionLog = parsed.history.slice(0, YOLO_MAX_HISTORY_ITEMS);
+        }
+        renderYoloHistoryList();
+
+        const snap = parsed.lastSnapshot;
+        if (snap && snap.label) {
+          app.yolo.fuzzyFungSec = Number(snap.fuzzyFungSec || 0);
+          app.yolo.fuzzyInsekSec = Number(snap.fuzzyInsekSec || 0);
+          updateYoloUI(
+            snap.label,
+            snap.conf !== undefined ? Number(snap.conf) : 0,
+            snap.count !== undefined ? Number(snap.count) : 0,
+            Array.isArray(snap.objects) ? snap.objects : [],
+            {
+              resolution: snap.resolution || null,
+              timestamp: snap.timestamp ? `${snap.timestamp} (Tersimpan)` : 'Tersimpan',
+              skipPersist: true
+            }
+          );
+          logHttpConsole(`Memulihkan hasil deteksi terakhir dari localStorage: ${snap.label} (${snap.count} objek, ${app.yolo.detectionLog.length} riwayat).`, 'INFO');
+        }
+      } catch (e) {
+        console.warn('Gagal membaca riwayat deteksi YOLO dari localStorage:', e);
+      }
+    }
+
+    function clearYoloDetectionHistory() {
+      app.yolo.detectionLog = [];
+      app.yolo.objects = [];
+      app.yolo.lastLoggedSignature = '';
+      try {
+        localStorage.removeItem(YOLO_HISTORY_STORAGE_KEY);
+      } catch (e) { /* ignore */ }
+      renderYoloHistoryList();
+      if (!app.yolo.onnxActive && !app.yolo.streamActive) {
+        updateYoloUI('Kamera Web ONNX Standby', null, 0, [], { timestamp: '—', skipPersist: true });
+        document.getElementById('yolo-status-tag').textContent = 'SIAP DETEKSI';
+        document.getElementById('yolo-status-tag').className = 'px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#F6F4EF] dark:bg-[#141413] text-[#6B6A65]';
+      }
+      logHttpConsole('Riwayat deteksi objek di localStorage berhasil dibersihkan.', 'INFO');
+    }
+
+    function exportYoloHistoryJSON() {
+      const exportPayload = {
+        exportedAt: new Date().toISOString(),
+        camera: {
+          deviceId: app.yolo.selectedDeviceId || null,
+          label: app.yolo.selectedCameraLabel || null,
+          mirror: app.yolo.mirror,
+          confThreshold: app.yolo.confThreshold,
+          autoCloudEnabled: app.yolo.autoCloudEnabled
+        },
+        totalEntries: app.yolo.detectionLog.length,
+        history: app.yolo.detectionLog
+      };
+      if (exportPayload.totalEntries === 0 && (!app.yolo.objects || app.yolo.objects.length === 0)) {
+        logHttpConsole('Belum ada riwayat deteksi objek untuk di-export ke JSON.', 'WARN');
+        return;
+      }
+      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `yolo_deteksi_cabai_${Date.now()}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      logHttpConsole(`Export JSON riwayat deteksi berhasil (${exportPayload.totalEntries} entri).`, 'OK');
+    }
+
+    function applyMirrorUIState() {
+      const video = document.getElementById('yolo-webcam-video');
+      const btn = document.getElementById('btn-webcam-mirror');
+      if (video) {
+        video.style.transform = app.yolo.mirror ? 'scaleX(-1)' : 'none';
+      }
+      if (btn) {
+        btn.className = app.yolo.mirror
+          ? 'px-3 py-2 rounded-xl bg-[#1C1C1A] dark:bg-[#F4F3EE] text-white dark:text-[#1C1C1A] text-xs font-semibold transition shrink-0'
+          : 'px-3 py-2 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-medium text-[#1C1C1A] dark:text-[#F4F3EE] hover:border-[#2E6F40] transition shrink-0';
+      }
+    }
+
     function loadYoloLaptopConfig() {
       try {
         const raw = localStorage.getItem(YOLO_STORAGE_KEY);
-        if (!raw) {
-          populateBrowserCameraList();
-          return;
-        }
-        const parsed = JSON.parse(raw);
-        if (parsed.streamUrl) {
-          app.yolo.streamUrl = parsed.streamUrl;
-          const inp = document.getElementById('yolo-stream-url');
-          if (inp) inp.value = parsed.streamUrl;
-        }
-        if (parsed.confThreshold) {
-          app.yolo.confThreshold = Number(parsed.confThreshold);
-          const pct = Math.round(app.yolo.confThreshold * 100);
-          const slider = document.getElementById('yolo-conf-slider');
-          const lbl = document.getElementById('yolo-conf-slider-val');
-          if (slider) slider.value = String(pct);
-          if (lbl) lbl.textContent = `${pct}%`;
-        }
-        if (parsed.sourceMode === 'python' || parsed.sourceMode === 'onnx') {
-          switchYoloSourceMode(parsed.sourceMode, false);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.streamUrl) {
+            app.yolo.streamUrl = parsed.streamUrl;
+            const inp = document.getElementById('yolo-stream-url');
+            if (inp) inp.value = parsed.streamUrl;
+          }
+          if (parsed.confThreshold) {
+            app.yolo.confThreshold = Number(parsed.confThreshold);
+            const pct = Math.round(app.yolo.confThreshold * 100);
+            const slider = document.getElementById('yolo-conf-slider');
+            const lbl = document.getElementById('yolo-conf-slider-val');
+            if (slider) slider.value = String(pct);
+            if (lbl) lbl.textContent = `${pct}%`;
+          }
+          if (typeof parsed.selectedDeviceId === 'string') {
+            app.yolo.selectedDeviceId = parsed.selectedDeviceId;
+          }
+          if (typeof parsed.selectedCameraLabel === 'string') {
+            app.yolo.selectedCameraLabel = parsed.selectedCameraLabel;
+          }
+          if (typeof parsed.mirror === 'boolean') {
+            app.yolo.mirror = parsed.mirror;
+            applyMirrorUIState();
+          }
+          if (typeof parsed.lastCloudDispatchMs === 'number' && parsed.lastCloudDispatchMs > 0) {
+            app.yolo.lastCloudDispatchMs = parsed.lastCloudDispatchMs;
+          }
+          if (typeof parsed.autoCloudEnabled === 'boolean' && parsed.autoCloudEnabled) {
+            const chk = document.getElementById('yolo-auto-cloud-chk');
+            if (chk) chk.checked = true;
+            toggleAutoCloudDispatch(true, false);
+          }
+          if (parsed.sourceMode === 'python' || parsed.sourceMode === 'onnx') {
+            switchYoloSourceMode(parsed.sourceMode, false);
+          } else {
+            populateBrowserCameraList();
+          }
         } else {
           populateBrowserCameraList();
         }
       } catch (e) {
         console.warn('Gagal muat konfigurasi YOLO:', e);
+        populateBrowserCameraList();
       }
+      loadYoloDetectionHistory();
     }
 
     function saveYoloLaptopConfig() {
@@ -2066,7 +2354,12 @@
         localStorage.setItem(YOLO_STORAGE_KEY, JSON.stringify({
           streamUrl: app.yolo.streamUrl,
           sourceMode: app.yolo.sourceMode,
-          confThreshold: app.yolo.confThreshold
+          confThreshold: app.yolo.confThreshold,
+          selectedDeviceId: app.yolo.selectedDeviceId || '',
+          selectedCameraLabel: app.yolo.selectedCameraLabel || '',
+          mirror: Boolean(app.yolo.mirror),
+          autoCloudEnabled: Boolean(app.yolo.autoCloudEnabled),
+          lastCloudDispatchMs: app.yolo.lastCloudDispatchMs || 0
         }));
       } catch (e) { /* ignore */ }
     }
@@ -2405,6 +2698,17 @@
       }
     }
 
+    function onBrowserCameraSelectChange() {
+      const sel = document.getElementById('yolo-cam-select');
+      if (sel) {
+        app.yolo.selectedDeviceId = sel.value || '';
+        const opt = sel.options[sel.selectedIndex];
+        app.yolo.selectedCameraLabel = opt ? opt.textContent.trim() : '';
+        saveYoloLaptopConfig();
+      }
+      restartOnnxWebcamIfActive();
+    }
+
     async function populateBrowserCameraList() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
       try {
@@ -2412,12 +2716,32 @@
         const cams = devices.filter(d => d.kind === 'videoinput');
         const sel = document.getElementById('yolo-cam-select');
         if (!sel || cams.length === 0) return;
-        const prevVal = sel.value;
-        sel.innerHTML = cams.map((c, idx) =>
-          `<option value="${escapeHtml(c.deviceId)}">${escapeHtml(c.label || `Webcam Perangkat ${idx + 1}`)}</option>`
-        ).join('');
-        if (prevVal && cams.some(c => c.deviceId === prevVal)) {
-          sel.value = prevVal;
+
+        const savedId = app.yolo.selectedDeviceId || sel.value || '';
+        const savedLbl = (app.yolo.selectedCameraLabel || '').toLowerCase();
+
+        sel.innerHTML = cams.map((c, idx) => {
+          const fallbackLabel = (savedId && c.deviceId === savedId && app.yolo.selectedCameraLabel)
+            ? app.yolo.selectedCameraLabel
+            : `Webcam Perangkat ${idx + 1}`;
+          return `<option value="${escapeHtml(c.deviceId)}">${escapeHtml(c.label || fallbackLabel)}</option>`;
+        }).join('');
+
+        let matchedCam = null;
+        if (savedId) {
+          matchedCam = cams.find(c => c.deviceId === savedId) || null;
+        }
+        if (!matchedCam && savedLbl) {
+          matchedCam = cams.find(c => (c.label || '').toLowerCase() === savedLbl) || null;
+        }
+
+        if (matchedCam && matchedCam.deviceId) {
+          sel.value = matchedCam.deviceId;
+          app.yolo.selectedDeviceId = matchedCam.deviceId;
+          if (matchedCam.label) {
+            app.yolo.selectedCameraLabel = matchedCam.label;
+            saveYoloLaptopConfig();
+          }
         }
       } catch (e) { /* ignore */ }
     }
@@ -2453,17 +2777,38 @@
         // 1. Muat model ./best.onnx di browser
         await ensureOnnxSessionLoaded();
 
-        // 2. Buka webcam laptop / HP
+        // 2. Buka webcam pilihan (otomatis gunakan kamera USB tersimpan; fallback ke default jika dicabut)
         const sel = document.getElementById('yolo-cam-select');
-        const deviceId = sel ? sel.value : '';
-        const constraints = {
-          video: deviceId
-            ? { deviceId: { exact: deviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
-            : { width: { ideal: 640 }, height: { ideal: 480 } },
-          audio: false
-        };
+        const deviceId = (sel && sel.value) ? sel.value : (app.yolo.selectedDeviceId || '');
+        let stream = null;
+        if (deviceId) {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: { deviceId: { exact: deviceId }, width: { ideal: 640 }, height: { ideal: 480 } },
+              audio: false
+            });
+          } catch (camErr) {
+            logHttpConsole('Kamera tersimpan tidak ditemukan/terputus, beralih ke kamera default.', 'WARN');
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: { width: { ideal: 640 }, height: { ideal: 480 } },
+              audio: false
+            });
+          }
+        } else {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 640 }, height: { ideal: 480 } },
+            audio: false
+          });
+        }
 
-        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        // Simpan deviceId & label kamera aktif ke localStorage
+        const activeTrack = stream.getVideoTracks()[0];
+        if (activeTrack) {
+          const settings = activeTrack.getSettings ? activeTrack.getSettings() : {};
+          if (settings.deviceId) app.yolo.selectedDeviceId = settings.deviceId;
+          if (activeTrack.label) app.yolo.selectedCameraLabel = activeTrack.label;
+          saveYoloLaptopConfig();
+        }
         app.yolo.browserStream = stream;
         app.yolo.onnxActive = true;
         app.yolo.histFung = [];
@@ -2563,6 +2908,15 @@
       try {
         await pushSharedAttributesToThingsBoard(payload);
         app.yolo.lastCloudDispatchMs = Date.now();
+        saveYoloLaptopConfig();
+        persistYoloDetectionSnapshot({
+          label: payload.yolo_class,
+          conf: payload.yolo_confidence,
+          count: payload.yolo_count,
+          objects: app.yolo.objects,
+          resolution: app.yolo.resolution,
+          timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        }, true, true);
         logHttpConsole(
           `Keputusan Fuzzy YOLOv11 dikirim via Cloud -> ESP32 (Fungisida: ${(fungMs / 1000).toFixed(2)}s, Insektisida: ${(insekMs / 1000).toFixed(2)}s).`,
           'OK'
@@ -2575,7 +2929,7 @@
       }
     }
 
-    function toggleAutoCloudDispatch(enabled) {
+    function toggleAutoCloudDispatch(enabled, shouldSave = true) {
       app.yolo.autoCloudEnabled = Boolean(enabled);
       if (app.yolo.autoCloudTimer) {
         clearInterval(app.yolo.autoCloudTimer);
@@ -2583,7 +2937,9 @@
       }
       const lbl = document.getElementById('yolo-auto-cloud-label');
       if (app.yolo.autoCloudEnabled) {
-        app.yolo.lastCloudDispatchMs = Date.now();
+        if (!app.yolo.lastCloudDispatchMs || shouldSave) {
+          app.yolo.lastCloudDispatchMs = Date.now();
+        }
         app.yolo.autoCloudTimer = setInterval(() => {
           if (!app.yolo.autoCloudEnabled || !app.yolo.onnxActive) return;
           const elapsed = Date.now() - app.yolo.lastCloudDispatchMs;
@@ -2595,11 +2951,16 @@
             dispatchYoloFuzzyToCloud(false);
           }
         }, 1000);
-        logHttpConsole('Auto-Kirim Cloud YOLOv11 diaktifkan (interval sampling 60 menit).', 'INFO');
+        if (shouldSave) {
+          logHttpConsole('Auto-Kirim Cloud YOLOv11 diaktifkan (tersimpan di localStorage, interval 60 menit).', 'INFO');
+        }
       } else {
         if (lbl) lbl.textContent = 'Auto-Kirim (60 mnt)';
-        logHttpConsole('Auto-Kirim Cloud YOLOv11 dimatikan.', 'INFO');
+        if (shouldSave) {
+          logHttpConsole('Auto-Kirim Cloud YOLOv11 dimatikan.', 'INFO');
+        }
       }
+      if (shouldSave) saveYoloLaptopConfig();
     }
 
     // Mode opsional: Stream Python Lokal (http://127.0.0.1:5000)
@@ -2703,16 +3064,8 @@
 
     function toggleWebcamMirror() {
       app.yolo.mirror = !app.yolo.mirror;
-      const video = document.getElementById('yolo-webcam-video');
-      const btn = document.getElementById('btn-webcam-mirror');
-      if (video) {
-        video.style.transform = app.yolo.mirror ? 'scaleX(-1)' : 'none';
-      }
-      if (btn) {
-        btn.className = app.yolo.mirror
-          ? 'px-3 py-2 rounded-xl bg-[#1C1C1A] dark:bg-[#F4F3EE] text-white dark:text-[#1C1C1A] text-xs font-semibold transition shrink-0'
-          : 'px-3 py-2 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-medium text-[#1C1C1A] dark:text-[#F4F3EE] hover:border-[#2E6F40] transition shrink-0';
-      }
+      applyMirrorUIState();
+      saveYoloLaptopConfig();
     }
 
     function captureWebcamSnapshot() {
