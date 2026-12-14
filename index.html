@@ -514,7 +514,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[11px] font-mono">
                   <div class="flex items-center gap-2 min-w-0">
                     <span id="onnx-model-dot" class="w-2 h-2 rounded-full bg-zinc-400 shrink-0"></span>
-                    <span id="onnx-model-status" class="text-[#6B6A65] dark:text-[#9E9C95] truncate">Model: ./best.onnx (Belum dimuat)</span>
+                    <span id="onnx-model-status" class="text-[#6B6A65] dark:text-[#9E9C95] truncate">Model: best.onnx v2 (2026-12-14 • Belum dimuat)</span>
                     <label class="text-[10px] text-[#2E6F40] underline cursor-pointer shrink-0 hover:opacity-80" title="Pilih file .onnx manual jika membuka lokal">
                       Ganti .onnx
                       <input id="onnx-local-file" type="file" accept=".onnx" class="hidden" onchange="loadCustomOnnxFile(event)">
@@ -1350,7 +1350,7 @@
         fps: null,
         resolution: null,
         sourceMode: 'onnx', // 'onnx' | 'python'
-        modelUrl: './best.onnx',
+        modelUrl: './best.onnx?v=20261214_1114',
         modelSession: null,
         modelLoading: false,
         confThreshold: 0.25,
@@ -2457,8 +2457,8 @@
         const session = await ort.InferenceSession.create(source, sessionOpts);
         app.yolo.modelSession = session;
         app.yolo.modelLoading = false;
-        setOnnxModelStatus('ready', `Model Aktif: ${customName || 'best.onnx'} (6 kelas YOLO11n)`);
-        logHttpConsole(`Model YOLOv11 ONNX (${customName || './best.onnx'}) berhasil dimuat di browser.`, 'OK');
+        setOnnxModelStatus('ready', `Model Aktif: ${customName || 'best.onnx v2 (2026-12-14)'} • 6 kelas YOLO11n`);
+        logHttpConsole(`Model YOLOv11 ONNX (${customName || './best.onnx?v=20261214_1114'}) berhasil dimuat di browser.`, 'OK');
         return session;
       } catch (err) {
         app.yolo.modelLoading = false;
