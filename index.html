@@ -237,7 +237,7 @@
         <!-- Top-Left Badge -->
         <div class="absolute top-4 left-4 z-10">
           <span id="canvas-status-pill" class="px-3 py-1 rounded-full bg-white/90 dark:bg-[#1D1D1B]/90 backdrop-blur-xs border border-[#E6E2D8] dark:border-[#2E2E2A] text-[10px] font-mono font-semibold tracking-wider uppercase text-[#1C1C1A] dark:text-[#F4F3EE]">
-            3D • ORBIT INTERAKTIF
+            3D HD • ORBIT INTERAKTIF
           </span>
         </div>
 
@@ -1719,9 +1719,7 @@
     function toggleTheme() {
       const htmlEl = document.documentElement;
       const isDark = htmlEl.classList.toggle('dark');
-      if (scene) {
-        scene.background = new THREE.Color(isDark ? 0x191917 : 0xECE8DF);
-      }
+      update3DTheme(isDark);
       updateAnalyticsCharts();
     }
 
@@ -1939,6 +1937,9 @@
       const qEl = document.getElementById('sys-littlefs-queue');
       qEl.textContent = '— (ESP32 Offline)';
       qEl.className = 'font-mono font-semibold text-[#6B6A65]';
+      if (typeof update3DLCDScreen === 'function') {
+        update3DLCDScreen();
+      }
     }
 
     function applyTelemetryPacket(pkt, isNewSample = true) {
@@ -1984,6 +1985,9 @@
       updateConnectionModeBanner();
       updateSystemStatusUI(pkt);
 
+      if (typeof update3DLCDScreen === 'function') {
+        update3DLCDScreen();
+      }
       if (app.activeSection === 'analitik' && isNewSample) {
         updateAnalyticsCharts();
       }
@@ -4942,8 +4946,8 @@
     }
 
     // =========================================================================
-    // 7. THREE.JS 3D SMART AGRICULTURE RIG & ELECTRICAL SCHEMATIC ENGINE
-    //    (TIDAK DIUBAH — 100% IDENTIK DENGAN MODEL 3D ASLI)
+    // 7. THREE.JS HD 3D SMART AGRICULTURE RIG & ELECTRICAL SCHEMATIC ENGINE
+    //    (HiDPI Supersampling + ACES Filmic + PMREM Studio IBL + PBR Textures)
     // =========================================================================
     let scene = null;
     let camera = null;
@@ -4953,24 +4957,295 @@
     let sprayGroup = null;
     let dripSprayGroup = null;
     let wiringHarnessGroup = null;
+    let studioFloorMesh = null;
+    let studioRingMesh = null;
+    let chamberResizeObserver = null;
+
     let planterTranslucentMeshes = [];
     let overheadSprayParticles = [];
     let sprayCones = [];
     let dripWaterParticles = [];
     let flowPulses = [];
+    let plantCanopies = [];
+    let tankLiquidMeshes = [];
+    let pumpMotorGlows = {};
+    let controlBoxLEDs = { power: null, cloud: null, pump: null };
     let blackBoxTagSprite = null;
+
+    let lcdCanvas = null;
+    let lcdCtx = null;
+    let lcdTexture = null;
+    let hdTextures = {};
 
     const desiredCamPos = { x: 0.68, y: 1.98, z: 3.72 };
     const desiredTarget = { x: 0, y: 1.22, z: 0 };
     let isCameraLerping = false;
 
     const CAMERA_PRESETS = {
-      all: { pos: [0.68, 1.98, 3.72], look: [0, 1.22, 0] },
-      pcb: { pos: [0.0, 1.05, 1.85], look: [0, 0.88, 0.55] },
-      pumps: { pos: [-0.55, 1.55, -3.25], look: [0, 0.72, -0.35] },
-      soil: { pos: [1.35, 1.95, 1.45], look: [0, 1.22, 0] },
-      yolo: { pos: [0.25, 3.15, 1.55], look: [0, 2.15, 0] }
+      all:   { pos: [0.68, 1.98, 3.72], look: [0, 1.22, 0] },
+      pcb:   { pos: [0.0, 1.02, 1.65],  look: [0, 0.88, 0.58] },
+      pumps: { pos: [-0.55, 1.48, -3.05], look: [0, 0.72, -0.35] },
+      soil:  { pos: [1.32, 1.92, 1.42], look: [0, 1.22, 0] },
+      yolo:  { pos: [0.22, 3.05, 1.52], look: [0, 2.15, 0] }
     };
+
+    function drawRoundedRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function createStudioEnvironmentMap(webglRenderer) {
+      if (typeof THREE.PMREMGenerator === 'undefined') return null;
+      const pmrem = new THREE.PMREMGenerator(webglRenderer);
+      pmrem.compileEquirectangularShader();
+
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0xE8E4DA);
+
+      // Softbox studio overhead & side bounce panels for crisp metallic reflections
+      const addLightPanel = (w, h, colorHex, x, y, z, rx, ry) => {
+        const panel = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide })
+        );
+        panel.position.set(x, y, z);
+        panel.rotation.set(rx, ry, 0);
+        envScene.add(panel);
+      };
+
+      addLightPanel(10, 10, 0xFFFFFF, 0, 7, 0, Math.PI / 2, 0);
+      addLightPanel(8, 5, 0xFFFBF2, 7, 3.5, 4, 0, -Math.PI / 2.6);
+      addLightPanel(8, 5, 0xE6F2FF, -7, 3.5, -3, 0, Math.PI / 2.6);
+      addLightPanel(6, 4, 0xFFF7E6, 0, 2.5, 7, 0, Math.PI);
+      addLightPanel(12, 12, 0xC8C2B4, 0, -4, 0, -Math.PI / 2, 0);
+
+      const envRT = pmrem.fromScene(envScene, 0.035);
+      pmrem.dispose();
+      return envRT.texture;
+    }
+
+    function buildProceduralHDTextures(maxAniso) {
+      const configureTex = (canvas, repeatX = 1, repeatY = 1, isColor = true) => {
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+        tex.anisotropy = maxAniso;
+        if (isColor) tex.encoding = THREE.sRGBEncoding;
+        tex.needsUpdate = true;
+        return tex;
+      };
+
+      // 1. Brushed Aluminum Texture (512x512)
+      const aluCanvas = document.createElement('canvas');
+      aluCanvas.width = 512;
+      aluCanvas.height = 512;
+      const actx = aluCanvas.getContext('2d');
+      const aluGrad = actx.createLinearGradient(0, 0, 512, 512);
+      aluGrad.addColorStop(0, '#CFD5DB');
+      aluGrad.addColorStop(0.5, '#C0C7CE');
+      aluGrad.addColorStop(1, '#D4DAE0');
+      actx.fillStyle = aluGrad;
+      actx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 900; i++) {
+        const y = Math.random() * 512;
+        const alpha = 0.03 + Math.random() * 0.06;
+        actx.fillStyle = i % 2 === 0 ? `rgba(255,255,255,${alpha})` : `rgba(80,90,100,${alpha})`;
+        actx.fillRect(0, y, 512, 1 + Math.random() * 1.4);
+      }
+
+      // 2. Natural Wood Grain Texture (512x512)
+      const woodCanvas = document.createElement('canvas');
+      woodCanvas.width = 512;
+      woodCanvas.height = 512;
+      const wctx = woodCanvas.getContext('2d');
+      wctx.fillStyle = '#C99E6D';
+      wctx.fillRect(0, 0, 512, 512);
+      for (let y = 0; y < 512; y += 2) {
+        const wave = Math.sin(y * 0.055) * 10 + Math.sin(y * 0.14) * 4;
+        const shade = Math.floor(155 + Math.sin((y + wave) * 0.18) * 20);
+        wctx.fillStyle = `rgba(${shade}, ${Math.floor(shade * 0.68)}, ${Math.floor(shade * 0.38)}, 0.28)`;
+        wctx.fillRect(0, y, 512, 2);
+      }
+      for (let i = 0; i < 320; i++) {
+        wctx.strokeStyle = i % 2 === 0 ? 'rgba(92,58,28,0.14)' : 'rgba(245,215,175,0.12)';
+        wctx.lineWidth = 1 + Math.random() * 1.5;
+        wctx.beginPath();
+        const sy = Math.random() * 512;
+        wctx.moveTo(0, sy);
+        wctx.bezierCurveTo(170, sy + (Math.random() - 0.5) * 14, 340, sy + (Math.random() - 0.5) * 14, 512, sy);
+        wctx.stroke();
+      }
+
+      // 3. Organic Soil Granular Texture + Bump (512x512)
+      const soilCanvas = document.createElement('canvas');
+      soilCanvas.width = 512;
+      soilCanvas.height = 512;
+      const sctx = soilCanvas.getContext('2d');
+      sctx.fillStyle = '#3F2E21';
+      sctx.fillRect(0, 0, 512, 512);
+      const soilColors = ['#2C1E14', '#4B3626', '#5A422F', '#36271C', '#684F3B', '#241810'];
+      for (let i = 0; i < 6500; i++) {
+        sctx.fillStyle = soilColors[i % soilColors.length];
+        const rx = Math.random() * 512;
+        const ry = Math.random() * 512;
+        const rr = 1 + Math.random() * 3.8;
+        sctx.beginPath();
+        sctx.arc(rx, ry, rr, 0, Math.PI * 2);
+        sctx.fill();
+      }
+
+      // 4. Studio Pedestal Radial Gradient Texture (512x512)
+      const floorCanvas = document.createElement('canvas');
+      floorCanvas.width = 512;
+      floorCanvas.height = 512;
+      const fctx = floorCanvas.getContext('2d');
+      const fgrad = fctx.createRadialGradient(256, 256, 30, 256, 256, 256);
+      fgrad.addColorStop(0, '#E8E4DA');
+      fgrad.addColorStop(0.75, '#DDD8CC');
+      fgrad.addColorStop(1, '#CFC9BB');
+      fctx.fillStyle = fgrad;
+      fctx.fillRect(0, 0, 512, 512);
+      fctx.strokeStyle = 'rgba(120, 114, 102, 0.14)';
+      fctx.lineWidth = 1.5;
+      for (let g = 32; g < 512; g += 32) {
+        fctx.beginPath(); fctx.moveTo(g, 0); fctx.lineTo(g, 512); fctx.stroke();
+        fctx.beginPath(); fctx.moveTo(0, g); fctx.lineTo(512, g); fctx.stroke();
+      }
+
+      // 5. Soft Volumetric Spray Cone Alpha Gradient (128x256)
+      const mistCanvas = document.createElement('canvas');
+      mistCanvas.width = 128;
+      mistCanvas.height = 256;
+      const mctx = mistCanvas.getContext('2d');
+      const mgrad = mctx.createLinearGradient(0, 0, 0, 256);
+      mgrad.addColorStop(0, 'rgba(186, 230, 253, 0.58)');
+      mgrad.addColorStop(0.35, 'rgba(125, 211, 252, 0.28)');
+      mgrad.addColorStop(0.8, 'rgba(56, 189, 248, 0.10)');
+      mgrad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+      mctx.fillStyle = mgrad;
+      mctx.fillRect(0, 0, 128, 256);
+
+      return {
+        aluminum: configureTex(aluCanvas, 2, 2, true),
+        aluminumBump: configureTex(aluCanvas, 2, 2, false),
+        wood: configureTex(woodCanvas, 2, 1, true),
+        soil: configureTex(soilCanvas, 3, 2, true),
+        soilBump: configureTex(soilCanvas, 3, 2, false),
+        floor: configureTex(floorCanvas, 1, 1, true),
+        mist: configureTex(mistCanvas, 1, 1, true)
+      };
+    }
+
+    function createTankLabelTexture(title, subtitle, accentHex, maxAniso) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 192;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 512, 192);
+
+      drawRoundedRectPath(ctx, 16, 16, 480, 160, 26);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.fill();
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 8;
+      ctx.stroke();
+
+      // Top color strip
+      drawRoundedRectPath(ctx, 20, 20, 472, 34, 18);
+      ctx.fillStyle = accentHex;
+      ctx.fill();
+
+      ctx.fillStyle = '#18181B';
+      ctx.font = 'bold 54px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(title, 256, 102);
+
+      ctx.fillStyle = '#52525B';
+      ctx.font = '600 24px "JetBrains Mono", monospace';
+      ctx.fillText(subtitle, 256, 148);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = maxAniso;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function update3DLCDScreen() {
+      if (!lcdCtx || !lcdTexture) return;
+      const w = lcdCanvas.width;
+      const h = lcdCanvas.height;
+
+      // Crisp green backlit 16x2 LCD background
+      const grad = lcdCtx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#A3E635');
+      grad.addColorStop(1, '#84CC16');
+      lcdCtx.fillStyle = grad;
+      lcdCtx.fillRect(0, 0, w, h);
+
+      // Subtle character cell grid
+      lcdCtx.fillStyle = 'rgba(20, 40, 10, 0.08)';
+      const cellW = (w - 36) / 16;
+      for (let col = 0; col < 16; col++) {
+        lcdCtx.fillRect(18 + col * cellW, 24, cellW - 4, 88);
+        lcdCtx.fillRect(18 + col * cellW, 134, cellW - 4, 88);
+      }
+
+      const t = app.telemetry;
+      const hasSoil = t.soil1Ma !== null && t.soil2Ma !== null && t.soil3Ma !== null;
+      const soilAvg = hasSoil ? Math.round((t.soil1Ma + t.soil2Ma + t.soil3Ma) / 3) : null;
+      const tempVal = t.tempMa !== null ? Math.round(t.tempMa) : null;
+      const airDur  = app.pumps.air.fuzzySec !== null ? app.pumps.air.fuzzySec.toFixed(1) : '0.0';
+      const nutStr  = app.pumps.nutrisi.active ? 'ON ' : 'OFF';
+      const tbTag   = (app.connected && app.espOnline) ? 'TB' : '--';
+
+      const line0 = `M:${soilAvg !== null ? String(soilAvg).padStart(2, ' ') : '--'}% T:${tempVal !== null ? String(tempVal).padStart(2, ' ') : '--'}C ${tbTag}`;
+      const line1 = `Air:${String(airDur).padStart(4, ' ')}s N:${nutStr}`;
+
+      lcdCtx.fillStyle = '#1A2E05';
+      lcdCtx.font = 'bold 46px "JetBrains Mono", monospace';
+      lcdCtx.textAlign = 'left';
+      lcdCtx.textBaseline = 'middle';
+      lcdCtx.fillText(line0, 26, 70);
+      lcdCtx.fillText(line1, 26, 178);
+
+      lcdTexture.needsUpdate = true;
+
+      // Update status LEDs on control box
+      if (controlBoxLEDs.cloud) {
+        const online = app.connected && app.espOnline;
+        controlBoxLEDs.cloud.material.color.setHex(online ? 0x38BDF8 : 0x475569);
+        controlBoxLEDs.cloud.material.emissive.setHex(online ? 0x0284C7 : 0x000000);
+        controlBoxLEDs.cloud.material.emissiveIntensity = online ? 1.8 : 0.0;
+      }
+      if (controlBoxLEDs.pump) {
+        const anyPump = PUMP_KEYS.some(k => app.pumps[k].active) || app.nozzleWaterTestActive;
+        controlBoxLEDs.pump.material.color.setHex(anyPump ? 0xFBBF24 : 0x52525B);
+        controlBoxLEDs.pump.material.emissive.setHex(anyPump ? 0xD97706 : 0x000000);
+        controlBoxLEDs.pump.material.emissiveIntensity = anyPump ? 2.0 : 0.0;
+      }
+    }
+
+    function update3DTheme(isDark) {
+      if (!scene) return;
+      const bgHex = isDark ? 0x161614 : 0xECE8DF;
+      scene.background = new THREE.Color(bgHex);
+      scene.fog = new THREE.Fog(bgHex, 8.5, 18.0);
+      if (studioFloorMesh && studioFloorMesh.material) {
+        studioFloorMesh.material.color.setHex(isDark ? 0x2A2A27 : 0xFFFFFF);
+      }
+      if (studioRingMesh && studioRingMesh.material) {
+        studioRingMesh.material.color.setHex(isDark ? 0x3A3A35 : 0xC8C2B4);
+      }
+    }
 
     function createFallbackOrbitControls(cam, domEl) {
       let dragging = false;
@@ -4982,7 +5257,7 @@
 
       const updateCam = () => {
         phi = Math.max(0.18, Math.min(Math.PI * 0.48, phi));
-        radius = Math.max(1.6, Math.min(8.5, radius));
+        radius = Math.max(1.5, Math.min(8.5, radius));
         cam.position.set(
           radius * Math.sin(phi) * Math.sin(theta),
           1.22 + radius * Math.cos(phi),
@@ -5051,50 +5326,107 @@
 
       scene = new THREE.Scene();
       const isDark = document.documentElement.classList.contains('dark');
-      scene.background = new THREE.Color(isDark ? 0x191917 : 0xECE8DF);
 
-      camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+      const initW = Math.max(1, Math.round(container.getBoundingClientRect().width || container.clientWidth || 800));
+      const initH = Math.max(1, Math.round(container.getBoundingClientRect().height || container.clientHeight || 450));
+
+      camera = new THREE.PerspectiveCamera(38, initW / initH, 0.05, 60);
       camera.position.set(desiredCamPos.x, desiredCamPos.y, desiredCamPos.z);
 
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        powerPreference: 'high-performance',
+        alpha: false
+      });
+
+      // HD Rendering Pipeline: HiDPI pixelRatio SEBELUM setSize + ACES Filmic + sRGB
+      const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 3);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(initW, initH, false);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 16);
+      hdTextures = buildProceduralHDTextures(maxAniso);
+
+      // Studio IBL reflections for metallic hollow frame, brass nozzles & glass-like tanks
+      const envTex = createStudioEnvironmentMap(renderer);
+      if (envTex) {
+        scene.environment = envTex;
+      }
 
       if (typeof THREE.OrbitControls !== 'undefined') {
         controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
         controls.dampingFactor = 0.06;
         controls.target.set(0, 1.22, 0);
-        controls.minDistance = 1.6;
+        controls.minDistance = 1.45;
         controls.maxDistance = 8.5;
         controls.maxPolarAngle = Math.PI * 0.49;
-        controls.autoRotateSpeed = 1.3;
+        controls.autoRotateSpeed = 1.2;
         controls.addEventListener('start', () => { isCameraLerping = false; });
       } else {
         controls = createFallbackOrbitControls(camera, renderer.domElement);
       }
 
-      const hemi = new THREE.HemisphereLight(0xffffff, 0xd8d3c8, 0.92);
+      // Three-Point Studio Lighting + Crisp 2048x2048 Shadow Map
+      const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xCFC8B8, 0.78);
       scene.add(hemi);
 
-      const dir = new THREE.DirectionalLight(0xfffdf8, 0.85);
-      dir.position.set(4.5, 7.5, 5.5);
-      dir.castShadow = true;
-      scene.add(dir);
+      const keyLight = new THREE.DirectionalLight(0xFFFDF8, 1.05);
+      keyLight.position.set(3.8, 6.8, 4.6);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 2048;
+      keyLight.shadow.mapSize.height = 2048;
+      keyLight.shadow.camera.near = 1.0;
+      keyLight.shadow.camera.far = 16.0;
+      keyLight.shadow.camera.left = -2.4;
+      keyLight.shadow.camera.right = 2.4;
+      keyLight.shadow.camera.top = 3.0;
+      keyLight.shadow.camera.bottom = -1.2;
+      keyLight.shadow.bias = -0.0005;
+      keyLight.shadow.normalBias = 0.018;
+      scene.add(keyLight);
 
-      const backFill = new THREE.DirectionalLight(0xeef6ff, 0.35);
-      backFill.position.set(-4, 4, -5);
-      scene.add(backFill);
+      const rimLight = new THREE.DirectionalLight(0xDCEEFF, 0.48);
+      rimLight.position.set(-4.2, 4.4, -4.5);
+      scene.add(rimLight);
 
-      const floor = new THREE.Mesh(
-        new THREE.CylinderGeometry(3.1, 3.1, 0.05, 64),
-        new THREE.MeshStandardMaterial({ color: 0xDDD8CC, roughness: 0.9 })
+      const frontFill = new THREE.DirectionalLight(0xFFF6E8, 0.28);
+      frontFill.position.set(0.5, 1.8, 5.2);
+      scene.add(frontFill);
+
+      // High-Segment Studio Floor Pedestal with Subtle Architectural Grid
+      studioFloorMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.2, 3.25, 0.06, 96),
+        new THREE.MeshStandardMaterial({
+          map: hdTextures.floor,
+          color: isDark ? 0x2A2A27 : 0xFFFFFF,
+          roughness: 0.86,
+          metalness: 0.04
+        })
       );
-      floor.position.y = -0.025;
-      floor.receiveShadow = true;
-      scene.add(floor);
+      studioFloorMesh.position.y = -0.03;
+      studioFloorMesh.receiveShadow = true;
+      scene.add(studioFloorMesh);
+
+      studioRingMesh = new THREE.Mesh(
+        new THREE.TorusGeometry(3.2, 0.012, 16, 128),
+        new THREE.MeshStandardMaterial({
+          color: isDark ? 0x3A3A35 : 0xC8C2B4,
+          roughness: 0.5,
+          metalness: 0.35
+        })
+      );
+      studioRingMesh.rotation.x = Math.PI / 2;
+      studioRingMesh.position.y = 0.002;
+      scene.add(studioRingMesh);
+
+      update3DTheme(isDark);
 
       rigGroup = new THREE.Group();
       sprayGroup = new THREE.Group();
@@ -5106,10 +5438,10 @@
 
       buildHollowMetalFrame();
       buildPlanterBoxWoodAndSilver();
-      buildFrontLCDControlBox();
+      buildFrontLCDControlBox(maxAniso);
       buildRearFourPumpsBracket();
       buildIrrigationNozzlesAndTubing();
-      buildLowerShelfAndFourTanks();
+      buildLowerShelfAndFourTanks(maxAniso);
       buildBlackBoxSensorAndControlCables();
       buildElectricalWiringHarness();
 
@@ -5118,27 +5450,52 @@
       scene.add(dripSprayGroup);
       scene.add(wiringHarnessGroup);
 
+      update3DLCDScreen();
+
       window.addEventListener('resize', onChamberResize);
+      if (typeof ResizeObserver !== 'undefined') {
+        chamberResizeObserver = new ResizeObserver(() => onChamberResize());
+        chamberResizeObserver.observe(container);
+      }
+      // Extra post-layout sync after Tailwind CDN applies container dimensions
+      requestAnimationFrame(onChamberResize);
+      setTimeout(onChamberResize, 250);
     }
 
     function onChamberResize() {
       if (!renderer || !camera) return;
       const canvas = document.getElementById('chamber-canvas');
       if (!canvas || !canvas.parentElement) return;
-      const w = canvas.parentElement.clientWidth;
-      const h = canvas.parentElement.clientHeight;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = Math.round(rect.width);
+      const h = Math.round(rect.height);
       if (w > 0 && h > 0) {
+        const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 3);
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
       }
     }
 
     function buildHollowMetalFrame() {
       const hollowMat = new THREE.MeshStandardMaterial({
-        color: 0xB8BDC2,
-        metalness: 0.55,
-        roughness: 0.38
+        map: hdTextures.aluminum,
+        bumpMap: hdTextures.aluminumBump,
+        bumpScale: 0.002,
+        color: 0xC6CCD2,
+        metalness: 0.72,
+        roughness: 0.28
+      });
+      const bracketMat = new THREE.MeshStandardMaterial({
+        color: 0x525860,
+        metalness: 0.75,
+        roughness: 0.35
+      });
+      const footMat = new THREE.MeshStandardMaterial({
+        color: 0x1E1E1C,
+        roughness: 0.85,
+        metalness: 0.1
       });
 
       const W = 1.65;
@@ -5156,10 +5513,26 @@
         rigGroup.add(mesh);
       };
 
-      addHollowBar(t, H, t, -hx, H / 2, hz);
-      addHollowBar(t, H, t, hx, H / 2, hz);
-      addHollowBar(t, H, t, -hx, H / 2, -hz);
-      addHollowBar(t, H, t, hx, H / 2, -hz);
+      // 4 Vertical Pillars + Rubber Feet + Top End-Caps
+      [[-hx, hz], [hx, hz], [-hx, -hz], [hx, -hz]].forEach(([px, pz]) => {
+        addHollowBar(t, H, t, px, H / 2, pz);
+
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(t + 0.012, 0.022, t + 0.012), footMat);
+        foot.position.set(px, 0.011, pz);
+        foot.castShadow = true;
+        rigGroup.add(foot);
+
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(t + 0.004, 0.012, t + 0.004), footMat);
+        cap.position.set(px, H + 0.006, pz);
+        rigGroup.add(cap);
+
+        // Corner gusset brackets on mid & top joints
+        [0.24, 0.88, 2.38].forEach((jy) => {
+          const joint = new THREE.Mesh(new THREE.BoxGeometry(t + 0.008, t + 0.008, t + 0.008), bracketMat);
+          joint.position.set(px, jy, pz);
+          rigGroup.add(joint);
+        });
+      });
 
       const lowY = 0.24;
       addHollowBar(W, t, t, 0, lowY, hz);
@@ -5187,24 +5560,49 @@
       addHollowBar(W, t * 0.85, t * 0.85, 0, 2.28, 0.22);
     }
 
+    function createBotanicalLeafGeometry() {
+      // Sculpted lanceolate chili leaf shape (sharp tip & tapered stem base)
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0);
+      shape.bezierCurveTo(0.036, 0.028, 0.044, 0.085, 0.0, 0.145);
+      shape.bezierCurveTo(-0.044, 0.085, -0.036, 0.028, 0, 0);
+      const geo = new THREE.ShapeGeometry(shape, 10);
+      // Slight natural arch along leaf length
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        const x = pos.getX(i);
+        const archZ = Math.sin((y / 0.145) * Math.PI) * 0.016 - Math.abs(x) * 0.14;
+        pos.setZ(i, archZ);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
     function buildPlanterBoxWoodAndSilver() {
       const silverCladMat = new THREE.MeshStandardMaterial({
-        color: 0xCFD4D9,
-        metalness: 0.62,
-        roughness: 0.32,
+        map: hdTextures.aluminum,
+        bumpMap: hdTextures.aluminumBump,
+        bumpScale: 0.0018,
+        color: 0xD8DDE2,
+        metalness: 0.70,
+        roughness: 0.26,
         transparent: true,
         opacity: 1.0
       });
       const lowerApronMat = new THREE.MeshStandardMaterial({
-        color: 0x9DA3A8,
-        metalness: 0.45,
-        roughness: 0.45,
+        map: hdTextures.aluminum,
+        color: 0xA3AAB0,
+        metalness: 0.56,
+        roughness: 0.36,
         transparent: true,
         opacity: 1.0
       });
       const woodInnerMat = new THREE.MeshStandardMaterial({
-        color: 0xC89D6C,
-        roughness: 0.78,
+        map: hdTextures.wood,
+        color: 0xE2C49A,
+        roughness: 0.72,
+        metalness: 0.04,
         transparent: true,
         opacity: 1.0
       });
@@ -5217,155 +5615,306 @@
 
       const apron = new THREE.Mesh(new THREE.BoxGeometry(boxW, 0.14, boxD), lowerApronMat);
       apron.position.set(0, baseY + 0.07, 0);
+      apron.castShadow = true;
+      apron.receiveShadow = true;
       rigGroup.add(apron);
 
       const wallThick = 0.015;
       const upperH = 0.22;
       const upperY = baseY + 0.14 + upperH / 2;
 
-      const frontSilver = new THREE.Mesh(new THREE.BoxGeometry(boxW, upperH, wallThick), silverCladMat);
-      frontSilver.position.set(0, upperY, boxD / 2);
-      rigGroup.add(frontSilver);
+      const addPlanterWall = (w, h, d, x, y, z, mat) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        rigGroup.add(m);
+      };
 
-      const backSilver = new THREE.Mesh(new THREE.BoxGeometry(boxW, upperH, wallThick), silverCladMat);
-      backSilver.position.set(0, upperY, -boxD / 2);
-      rigGroup.add(backSilver);
-
-      const leftSilver = new THREE.Mesh(new THREE.BoxGeometry(wallThick, upperH, boxD), silverCladMat);
-      leftSilver.position.set(-boxW / 2, upperY, 0);
-      rigGroup.add(leftSilver);
-
-      const rightSilver = new THREE.Mesh(new THREE.BoxGeometry(wallThick, upperH, boxD), silverCladMat);
-      rightSilver.position.set(boxW / 2, upperY, 0);
-      rigGroup.add(rightSilver);
+      addPlanterWall(boxW, upperH, wallThick, 0, upperY, boxD / 2, silverCladMat);
+      addPlanterWall(boxW, upperH, wallThick, 0, upperY, -boxD / 2, silverCladMat);
+      addPlanterWall(wallThick, upperH, boxD, -boxW / 2, upperY, 0, silverCladMat);
+      addPlanterWall(wallThick, upperH, boxD, boxW / 2, upperY, 0, silverCladMat);
 
       const woodH = 0.24;
       const woodY = baseY + 0.14 + woodH / 2;
       const innerW = boxW - 0.03;
       const innerD = boxD - 0.03;
 
-      const frontWood = new THREE.Mesh(new THREE.BoxGeometry(innerW, woodH, 0.018), woodInnerMat);
-      frontWood.position.set(0, woodY, innerD / 2 - 0.005);
-      rigGroup.add(frontWood);
+      addPlanterWall(innerW, woodH, 0.018, 0, woodY, innerD / 2 - 0.005, woodInnerMat);
+      addPlanterWall(innerW, woodH, 0.018, 0, woodY, -innerD / 2 + 0.005, woodInnerMat);
+      addPlanterWall(0.018, woodH, innerD, -innerW / 2 + 0.005, woodY, 0, woodInnerMat);
+      addPlanterWall(0.018, woodH, innerD, innerW / 2 - 0.005, woodY, 0, woodInnerMat);
 
-      const backWood = new THREE.Mesh(new THREE.BoxGeometry(innerW, woodH, 0.018), woodInnerMat);
-      backWood.position.set(0, woodY, -innerD / 2 + 0.005);
-      rigGroup.add(backWood);
-
-      const leftWood = new THREE.Mesh(new THREE.BoxGeometry(0.018, woodH, innerD), woodInnerMat);
-      leftWood.position.set(-innerW / 2 + 0.005, woodY, 0);
-      rigGroup.add(leftWood);
-
-      const rightWood = new THREE.Mesh(new THREE.BoxGeometry(0.018, woodH, innerD), woodInnerMat);
-      rightWood.position.set(innerW / 2 - 0.005, woodY, 0);
-      rigGroup.add(rightWood);
-
-      const soilBed = new THREE.Mesh(
-        new THREE.BoxGeometry(innerW - 0.03, 0.12, innerD - 0.03),
-        new THREE.MeshStandardMaterial({ color: 0x4E3B2C, roughness: 0.95 })
-      );
+      // Rich granular organic soil bed
+      const soilMat = new THREE.MeshStandardMaterial({
+        map: hdTextures.soil,
+        bumpMap: hdTextures.soilBump,
+        bumpScale: 0.012,
+        roughness: 0.94,
+        metalness: 0.02
+      });
+      const soilBed = new THREE.Mesh(new THREE.BoxGeometry(innerW - 0.03, 0.12, innerD - 0.03), soilMat);
       soilBed.position.set(0, baseY + 0.21, 0);
+      soilBed.receiveShadow = true;
       rigGroup.add(soilBed);
 
-      const leafMat = new THREE.MeshStandardMaterial({ color: 0x2E6F40, roughness: 0.55 });
-      const stemMat = new THREE.MeshStandardMaterial({ color: 0x3D5A35, roughness: 0.7 });
-      const chiliMat = new THREE.MeshStandardMaterial({ color: 0xDC2626, roughness: 0.35 });
-      const sensorMat = new THREE.MeshStandardMaterial({ color: 0xD97706, metalness: 0.5 });
+      // High-Detail Chili Plants (sculpted lanceolate leaves + branching + glossy cabai rawit pods)
+      const leafGeo = createBotanicalLeafGeometry();
+      const leafMatDeep = new THREE.MeshStandardMaterial({
+        color: 0x266337,
+        roughness: 0.42,
+        metalness: 0.04,
+        side: THREE.DoubleSide
+      });
+      const leafMatFresh = new THREE.MeshStandardMaterial({
+        color: 0x358247,
+        roughness: 0.38,
+        metalness: 0.04,
+        side: THREE.DoubleSide
+      });
+      const stemMat = new THREE.MeshStandardMaterial({ color: 0x3E5E31, roughness: 0.75 });
+      const chiliRedMat = new THREE.MeshPhysicalMaterial({
+        color: 0xDC2626,
+        roughness: 0.22,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.15
+      });
+      const chiliGreenMat = new THREE.MeshPhysicalMaterial({
+        color: 0x65A30D,
+        roughness: 0.26,
+        clearcoat: 0.7,
+        clearcoatRoughness: 0.18
+      });
+      const blossomMat = new THREE.MeshStandardMaterial({ color: 0xFEFCE8, roughness: 0.5 });
 
       const plantSpots = [
         [-0.45, -0.22], [0.0, -0.22], [0.45, -0.22],
-        [-0.45, 0.22], [0.0, 0.22], [0.45, 0.22]
+        [-0.45,  0.22], [0.0,  0.22], [0.45,  0.22]
       ];
 
+      plantCanopies = [];
       plantSpots.forEach(([px, pz], idx) => {
         const plant = new THREE.Group();
         plant.position.set(px, baseY + 0.27, pz);
 
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.02, 0.42, 8), stemMat);
-        stem.position.y = 0.21;
+        // Subtle soil mound around stem base
+        const mound = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), soilMat);
+        mound.scale.set(1.15, 0.32, 1.15);
+        mound.receiveShadow = true;
+        plant.add(mound);
+
+        // Main tapered stem
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.019, 0.44, 14), stemMat);
+        stem.position.y = 0.22;
+        stem.castShadow = true;
         plant.add(stem);
 
-        for (let i = 0; i < 6; i++) {
-          const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), leafMat);
-          leaf.scale.set(1.35, 0.22, 0.72);
-          const ang = (i * Math.PI * 2) / 6 + idx * 0.5;
-          leaf.position.set(Math.cos(ang) * 0.095, 0.19 + (i % 3) * 0.075, Math.sin(ang) * 0.095);
-          leaf.rotation.y = -ang;
-          leaf.rotation.z = 0.25;
-          plant.add(leaf);
+        // 3 Secondary branches
+        const canopy = new THREE.Group();
+        for (let b = 0; b < 3; b++) {
+          const bAng = (b * Math.PI * 2) / 3 + idx * 0.75;
+          const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.009, 0.19, 10), stemMat);
+          branch.position.set(Math.cos(bAng) * 0.045, 0.27 + b * 0.038, Math.sin(bAng) * 0.045);
+          branch.rotation.z = -Math.cos(bAng) * 0.52;
+          branch.rotation.x = Math.sin(bAng) * 0.52;
+          branch.castShadow = true;
+          canopy.add(branch);
         }
 
-        if (idx % 2 === 1) {
-          const chili = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.075, 8), chiliMat);
-          chili.position.set(0.055, 0.24, 0.03);
-          chili.rotation.z = Math.PI + 0.2;
-          plant.add(chili);
+        // 14 Sculpted botanical chili leaves across 3 canopy tiers
+        for (let i = 0; i < 14; i++) {
+          const tier = Math.floor(i / 5);
+          const ang = i * 2.39996 + idx * 0.85; // golden angle phyllotaxis
+          const leafScale = 0.72 + (2 - tier) * 0.16 + ((i % 3) * 0.06);
+          const leaf = new THREE.Mesh(leafGeo, i % 2 === 0 ? leafMatDeep : leafMatFresh);
+          const radiusOff = 0.018 + tier * 0.012;
+          leaf.position.set(
+            Math.cos(ang) * radiusOff,
+            0.17 + i * 0.019,
+            Math.sin(ang) * radiusOff
+          );
+          leaf.scale.setScalar(leafScale);
+          leaf.rotation.order = 'YXZ';
+          leaf.rotation.y = -ang + Math.PI / 2;
+          leaf.rotation.x = 0.78 + (tier * 0.12);
+          leaf.castShadow = true;
+          leaf.receiveShadow = true;
+          canopy.add(leaf);
         }
 
+        // Hanging glossy chili pods (cabai rawit merah & hijau)
+        const podCount = (idx % 2 === 0) ? 2 : 3;
+        for (let c = 0; c < podCount; c++) {
+          const cAng = c * 2.1 + idx * 1.1;
+          const podGroup = new THREE.Group();
+          podGroup.position.set(Math.cos(cAng) * 0.065, 0.25 + (c % 2) * 0.055, Math.sin(cAng) * 0.065);
+
+          const pod = new THREE.Mesh(
+            new THREE.ConeGeometry(0.011, 0.068, 12),
+            c === 0 ? chiliRedMat : (idx % 2 === 1 ? chiliRedMat : chiliGreenMat)
+          );
+          pod.position.y = -0.032;
+          pod.rotation.x = Math.PI + 0.18;
+          pod.rotation.z = (c - 1) * 0.18;
+          pod.castShadow = true;
+          podGroup.add(pod);
+
+          const calyx = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.010, 0.012, 8), stemMat);
+          calyx.position.y = 0.003;
+          podGroup.add(calyx);
+
+          canopy.add(podGroup);
+        }
+
+        // Tiny white chili blossom on top
+        const flower = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 8), blossomMat);
+        flower.position.set(0.028, 0.43, -0.02);
+        canopy.add(flower);
+
+        plant.add(canopy);
+        plantCanopies.push({ group: canopy, phase: idx * 1.15 });
         rigGroup.add(plant);
       });
 
+      // 3× YL-69 Soil Moisture Probes (dual metallic prongs + comparator header)
+      const pcbBlueMat = new THREE.MeshStandardMaterial({ color: 0x1D4ED8, roughness: 0.35, metalness: 0.2 });
+      const goldProngMat = new THREE.MeshStandardMaterial({ color: 0xD97706, metalness: 0.85, roughness: 0.22 });
       [[-0.32, 0], [0.0, 0], [0.32, 0]].forEach(([sx, sz]) => {
-        const probe = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, 0.012), sensorMat);
-        probe.position.set(sx, baseY + 0.31, sz);
-        rigGroup.add(probe);
+        const probeGrp = new THREE.Group();
+        probeGrp.position.set(sx, baseY + 0.27, sz);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.042, 0.010), pcbBlueMat);
+        head.position.y = 0.072;
+        head.castShadow = true;
+        probeGrp.add(head);
+
+        [-0.009, 0.009].forEach(ox => {
+          const prong = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.082, 0.005), goldProngMat);
+          prong.position.set(ox, 0.022, 0);
+          probeGrp.add(prong);
+        });
+        rigGroup.add(probeGrp);
       });
 
-      const phProbe = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.014, 0.014, 0.15, 10),
-        new THREE.MeshStandardMaterial({ color: 0x0284C7, roughness: 0.3 })
+      // pH Glass Electrode Probe + BNC Top Cap
+      const phGroup = new THREE.Group();
+      phGroup.position.set(0.18, baseY + 0.27, 0.28);
+      const phBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.011, 0.011, 0.135, 16),
+        new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.3, metalness: 0.4 })
       );
-      phProbe.position.set(0.18, baseY + 0.31, 0.28);
-      rigGroup.add(phProbe);
+      phBody.position.y = 0.05;
+      phBody.castShadow = true;
+      phGroup.add(phBody);
+      const phCap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.014, 0.014, 0.034, 16),
+        new THREE.MeshStandardMaterial({ color: 0x0284C7, roughness: 0.25, metalness: 0.15 })
+      );
+      phCap.position.y = 0.125;
+      phGroup.add(phCap);
+      rigGroup.add(phGroup);
 
-      const dhtModule = new THREE.Mesh(
-        new THREE.BoxGeometry(0.025, 0.055, 0.035),
-        new THREE.MeshStandardMaterial({ color: 0x0EA5E9, roughness: 0.4 })
+      // DHT11 Sensor Module mounted on Left Pillar
+      const dhtGroup = new THREE.Group();
+      dhtGroup.position.set(-0.79, 1.65, 0.48);
+      const dhtCase = new THREE.Mesh(
+        new THREE.BoxGeometry(0.026, 0.056, 0.038),
+        new THREE.MeshStandardMaterial({ color: 0x0EA5E9, roughness: 0.32, metalness: 0.1 })
       );
-      dhtModule.position.set(-0.79, 1.65, 0.48);
-      rigGroup.add(dhtModule);
+      dhtCase.castShadow = true;
+      dhtGroup.add(dhtCase);
+      const dhtGrille = new THREE.Mesh(
+        new THREE.BoxGeometry(0.028, 0.034, 0.024),
+        new THREE.MeshStandardMaterial({ color: 0x0369A1, roughness: 0.5 })
+      );
+      dhtGrille.position.y = 0.005;
+      dhtGroup.add(dhtGrille);
+      rigGroup.add(dhtGroup);
     }
 
-    function buildFrontLCDControlBox() {
+    function buildFrontLCDControlBox(maxAniso) {
       const panelGroup = new THREE.Group();
       panelGroup.position.set(0, 0.87, 0.61);
 
+      // Industrial ABS Black Enclosure + Recessed Front Rim
       const blackBox = new THREE.Mesh(
-        new THREE.BoxGeometry(0.38, 0.23, 0.19),
-        new THREE.MeshStandardMaterial({ color: 0x161615, roughness: 0.45, metalness: 0.25 })
+        new THREE.BoxGeometry(0.39, 0.235, 0.19),
+        new THREE.MeshStandardMaterial({ color: 0x18181B, roughness: 0.38, metalness: 0.22 })
       );
       blackBox.castShadow = true;
+      blackBox.receiveShadow = true;
       panelGroup.add(blackBox);
 
-      const whiteBezel = new THREE.Mesh(
-        new THREE.BoxGeometry(0.15, 0.062, 0.014),
-        new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.3 })
+      const frontPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(0.365, 0.21, 0.012),
+        new THREE.MeshStandardMaterial({ color: 0x222226, roughness: 0.45, metalness: 0.3 })
       );
-      whiteBezel.position.set(0, 0.018, 0.096);
-      panelGroup.add(whiteBezel);
+      frontPlate.position.set(0, 0, 0.094);
+      panelGroup.add(frontPlate);
 
-      const lcdScreen = new THREE.Mesh(
-        new THREE.BoxGeometry(0.125, 0.042, 0.016),
-        new THREE.MeshStandardMaterial({
-          color: 0x84CC16,
-          emissive: 0x65A30D,
-          emissiveIntensity: 0.65,
-          roughness: 0.2
-        })
-      );
-      lcdScreen.position.set(0, 0.018, 0.098);
-      panelGroup.add(lcdScreen);
-
-      const screwMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8 });
-      [[-0.066, 0.041], [0.066, 0.041], [-0.066, -0.005], [0.066, -0.005]].forEach(([bx, by]) => {
-        const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.018, 8), screwMat);
-        screw.rotation.x = Math.PI / 2;
-        screw.position.set(bx, by, 0.097);
-        panelGroup.add(screw);
+      // Enclosure 4 corner stainless screws
+      const screwMat = new THREE.MeshStandardMaterial({ color: 0x94A3B8, metalness: 0.9, roughness: 0.2 });
+      [[-0.165, 0.088], [0.165, 0.088], [-0.165, -0.088], [0.165, -0.088]].forEach(([bx, by]) => {
+        const s = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.008, 12), screwMat);
+        s.rotation.x = Math.PI / 2;
+        s.position.set(bx, by, 0.101);
+        panelGroup.add(s);
       });
 
-      const glandMat = new THREE.MeshStandardMaterial({ color: 0x27272A, roughness: 0.4, metalness: 0.3 });
-      const glandNutMat = new THREE.MeshStandardMaterial({ color: 0x3F3F46, roughness: 0.35, metalness: 0.5 });
+      // Crisp White/Silver LCD Frame Bezel
+      const whiteBezel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.185, 0.082, 0.014),
+        new THREE.MeshStandardMaterial({ color: 0xF1F5F9, roughness: 0.28, metalness: 0.15 })
+      );
+      whiteBezel.position.set(0, 0.022, 0.099);
+      panelGroup.add(whiteBezel);
+
+      // Live Dynamic HD 16x2 LCD Canvas Texture
+      lcdCanvas = document.createElement('canvas');
+      lcdCanvas.width = 512;
+      lcdCanvas.height = 224;
+      lcdCtx = lcdCanvas.getContext('2d');
+      lcdTexture = new THREE.CanvasTexture(lcdCanvas);
+      lcdTexture.encoding = THREE.sRGBEncoding;
+      lcdTexture.anisotropy = maxAniso;
+
+      const lcdScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.162, 0.062),
+        new THREE.MeshStandardMaterial({
+          map: lcdTexture,
+          emissiveMap: lcdTexture,
+          emissive: new THREE.Color(0x9AE635),
+          emissiveIntensity: 0.55,
+          roughness: 0.18,
+          metalness: 0.05
+        })
+      );
+      lcdScreen.position.set(0, 0.022, 0.107);
+      panelGroup.add(lcdScreen);
+
+      // 3 Panel Status Indicator LEDs (PWR / CLOUD / PUMP)
+      const addPanelLED = (lx, hex, emissiveHex, intensity) => {
+        const led = new THREE.Mesh(
+          new THREE.SphereGeometry(0.0075, 14, 14),
+          new THREE.MeshStandardMaterial({
+            color: hex,
+            emissive: emissiveHex,
+            emissiveIntensity: intensity,
+            roughness: 0.15
+          })
+        );
+        led.position.set(lx, -0.058, 0.102);
+        panelGroup.add(led);
+        return led;
+      };
+      controlBoxLEDs.power = addPanelLED(-0.045, 0x22C55E, 0x16A34A, 1.5);
+      controlBoxLEDs.cloud = addPanelLED(0.0,    0x38BDF8, 0x0284C7, 1.2);
+      controlBoxLEDs.pump  = addPanelLED(0.045,  0x52525B, 0x000000, 0.0);
+
+      // Industrial PG7 Cable Glands with Hex Locknuts
+      const glandMat = new THREE.MeshStandardMaterial({ color: 0x27272A, roughness: 0.35, metalness: 0.3 });
+      const glandNutMat = new THREE.MeshStandardMaterial({ color: 0x52525B, roughness: 0.3, metalness: 0.6 });
 
       const addCableGland = (gx, gy, gz, rotAxis, rotAngle) => {
         const gGroup = new THREE.Group();
@@ -5373,48 +5922,52 @@
         if (rotAxis === 'z') gGroup.rotation.z = rotAngle;
         if (rotAxis === 'x') gGroup.rotation.x = rotAngle;
 
-        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.032, 12), glandMat);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.034, 16), glandMat);
         gGroup.add(body);
 
-        const lockNut = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.01, 6), glandNutMat);
+        const lockNut = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.010, 6), glandNutMat);
         lockNut.position.y = -0.011;
         gGroup.add(lockNut);
 
         panelGroup.add(gGroup);
       };
 
-      addCableGland(-0.202, 0.025, 0.01, 'z', Math.PI / 2);
-      addCableGland(-0.202, -0.035, 0.01, 'z', Math.PI / 2);
+      addCableGland(-0.205,  0.025, 0.01, 'z',  Math.PI / 2);
+      addCableGland(-0.205, -0.035, 0.01, 'z',  Math.PI / 2);
+      addCableGland( 0.205,  0.025, 0.01, 'z', -Math.PI / 2);
+      addCableGland( 0.205, -0.035, 0.01, 'z', -Math.PI / 2);
+      addCableGland(-0.08,  -0.128, -0.02, 'z', Math.PI);
+      addCableGland( 0.0,   -0.128, -0.02, 'z', Math.PI);
+      addCableGland( 0.11,  -0.128,  0.02, 'z', Math.PI);
 
-      addCableGland(0.202, 0.025, 0.01, 'z', -Math.PI / 2);
-      addCableGland(0.202, -0.035, 0.01, 'z', -Math.PI / 2);
-
-      addCableGland(-0.08, -0.126, -0.02, 'z', Math.PI);
-      addCableGland(0.0, -0.126, -0.02, 'z', Math.PI);
-      addCableGland(0.11, -0.126, 0.02, 'z', Math.PI);
-
+      // Ultra-Crisp Hi-Res Label Sprite (1024x160)
       const labelCanvas = document.createElement('canvas');
-      labelCanvas.width = 640;
-      labelCanvas.height = 96;
+      labelCanvas.width = 1024;
+      labelCanvas.height = 160;
       const lctx = labelCanvas.getContext('2d');
-      lctx.fillStyle = 'rgba(24, 24, 27, 0.92)';
-      lctx.beginPath();
-      lctx.roundRect(8, 8, 624, 80, 40);
+      drawRoundedRectPath(lctx, 14, 14, 996, 132, 66);
+      lctx.fillStyle = 'rgba(20, 20, 22, 0.94)';
       lctx.fill();
-      lctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-      lctx.lineWidth = 3;
+      lctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+      lctx.lineWidth = 4;
       lctx.stroke();
+
       lctx.fillStyle = '#F8FAFC';
-      lctx.font = 'bold 24px "JetBrains Mono", monospace';
+      lctx.font = 'bold 38px "JetBrains Mono", monospace';
       lctx.textAlign = 'center';
       lctx.textBaseline = 'middle';
-      lctx.fillText('KOTAK KONTROL (ESP32 + RASPBERRY PI)', 320, 48);
+      lctx.fillText('KOTAK KONTROL (ESP32 + LCD + RELAY)', 512, 82);
 
       const labelTex = new THREE.CanvasTexture(labelCanvas);
-      const spriteMat = new THREE.SpriteMaterial({ map: labelTex, transparent: true });
+      labelTex.encoding = THREE.sRGBEncoding;
+      labelTex.anisotropy = maxAniso;
+      labelTex.minFilter = THREE.LinearFilter;
+      labelTex.magFilter = THREE.LinearFilter;
+
+      const spriteMat = new THREE.SpriteMaterial({ map: labelTex, transparent: true, depthTest: true });
       blackBoxTagSprite = new THREE.Sprite(spriteMat);
-      blackBoxTagSprite.scale.set(0.68, 0.105, 1);
-      blackBoxTagSprite.position.set(0, -0.20, 0.08);
+      blackBoxTagSprite.scale.set(0.74, 0.116, 1);
+      blackBoxTagSprite.position.set(0, -0.21, 0.085);
       panelGroup.add(blackBoxTagSprite);
 
       rigGroup.add(panelGroup);
@@ -5425,34 +5978,83 @@
       rearGroup.position.set(0, 0.88, -0.60);
 
       const bracketBack = new THREE.Mesh(
-        new THREE.BoxGeometry(1.36, 0.21, 0.14),
-        new THREE.MeshStandardMaterial({ color: 0xDCE0E4, metalness: 0.45, roughness: 0.4 })
+        new THREE.BoxGeometry(1.38, 0.22, 0.14),
+        new THREE.MeshStandardMaterial({
+          map: hdTextures.aluminum,
+          color: 0xDFE4E9,
+          metalness: 0.62,
+          roughness: 0.30
+        })
       );
+      bracketBack.castShadow = true;
+      bracketBack.receiveShadow = true;
       rearGroup.add(bracketBack);
 
-      const pumpYellowMat = new THREE.MeshStandardMaterial({ color: 0xEAB308, roughness: 0.35 });
-      const pumpBlackMat = new THREE.MeshStandardMaterial({ color: 0x1C1C1A, roughness: 0.45 });
-      const blueFittingMat = new THREE.MeshStandardMaterial({ color: 0x2563EB, roughness: 0.3 });
+      const pumpYellowMat = new THREE.MeshStandardMaterial({ color: 0xEAB308, roughness: 0.28, metalness: 0.12 });
+      const pumpBlackMat = new THREE.MeshStandardMaterial({ color: 0x1F2024, roughness: 0.36, metalness: 0.48 });
+      const blueFittingMat = new THREE.MeshStandardMaterial({ color: 0x2563EB, roughness: 0.25, metalness: 0.15 });
+      const boltMat = new THREE.MeshStandardMaterial({ color: 0xCBD5E1, metalness: 0.9, roughness: 0.2 });
 
-      [-0.48, -0.16, 0.16, 0.48].forEach((px) => {
+      const pumpSpec = [
+        { key: 'air',         px: -0.48, ledHex: 0x38BDF8 },
+        { key: 'nutrisi',     px: -0.16, ledHex: 0x4ADE80 },
+        { key: 'fungisida',   px:  0.16, ledHex: 0xFBBF24 },
+        { key: 'insektisida', px:  0.48, ledHex: 0xFB7185 }
+      ];
+
+      pumpMotorGlows = {};
+      pumpSpec.forEach(({ key, px, ledHex }) => {
         const pumpUnit = new THREE.Group();
-        pumpUnit.position.set(px, 0.0, -0.07);
+        pumpUnit.position.set(px, 0.0, -0.075);
         pumpUnit.rotation.z = -0.35;
 
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.082, 0.082), pumpYellowMat);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.108, 0.084, 0.084), pumpYellowMat);
+        head.castShadow = true;
         pumpUnit.add(head);
 
-        const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.105, 14), pumpBlackMat);
+        // 4 Head Bolts
+        [[-0.032, 0.026], [0.032, 0.026], [-0.032, -0.026], [0.032, -0.026]].forEach(([bx, by]) => {
+          const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.088, 8), boltMat);
+          bolt.rotation.x = Math.PI / 2;
+          bolt.position.set(bx, by, 0);
+          pumpUnit.add(bolt);
+        });
+
+        // Smooth Cylindrical DC 12V Motor Body
+        const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.115, 24), pumpBlackMat);
         motor.rotation.z = Math.PI / 2;
-        motor.position.set(-0.085, 0, 0);
+        motor.position.set(-0.088, 0, 0);
+        motor.castShadow = true;
         pumpUnit.add(motor);
 
-        const fitIn = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.03, 10), blueFittingMat);
-        fitIn.position.set(0.03, -0.048, 0);
+        // Rear Motor End-Bell
+        const endCap = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.035, 0.02, 24), boltMat);
+        endCap.rotation.z = Math.PI / 2;
+        endCap.position.set(-0.152, 0, 0);
+        pumpUnit.add(endCap);
+
+        // Active status indicator ring on each pump
+        const glowRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.036, 0.0045, 10, 24),
+          new THREE.MeshStandardMaterial({
+            color: ledHex,
+            emissive: ledHex,
+            emissiveIntensity: 0.0,
+            roughness: 0.2
+          })
+        );
+        glowRing.rotation.y = Math.PI / 2;
+        glowRing.position.set(-0.038, 0, 0);
+        pumpUnit.add(glowRing);
+        pumpMotorGlows[key] = glowRing;
+
+        // Blue Quick-Connect Fittings
+        const fitIn = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.014, 0.032, 16), blueFittingMat);
+        fitIn.position.set(0.03, -0.050, 0);
         pumpUnit.add(fitIn);
 
-        const fitOut = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.03, 10), blueFittingMat);
-        fitOut.position.set(0.03, 0.048, 0);
+        const fitOut = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.014, 0.032, 16), blueFittingMat);
+        fitOut.position.set(0.03, 0.050, 0);
         pumpUnit.add(fitOut);
 
         rearGroup.add(pumpUnit);
@@ -5462,10 +6064,10 @@
     }
 
     function buildIrrigationNozzlesAndTubing() {
-      const hoseMat = new THREE.MeshStandardMaterial({ color: 0x18181B, roughness: 0.45 });
-      const blueTeeMat = new THREE.MeshStandardMaterial({ color: 0x2563EB, roughness: 0.35 });
-      const brassTipMat = new THREE.MeshStandardMaterial({ color: 0xD4AF37, metalness: 0.85, roughness: 0.25 });
-      const zipTieMat = new THREE.MeshStandardMaterial({ color: 0x09090B, roughness: 0.6 });
+      const hoseMat = new THREE.MeshStandardMaterial({ color: 0x1A1A1D, roughness: 0.36, metalness: 0.15 });
+      const blueTeeMat = new THREE.MeshStandardMaterial({ color: 0x2563EB, roughness: 0.26, metalness: 0.15 });
+      const brassTipMat = new THREE.MeshStandardMaterial({ color: 0xE2B84A, metalness: 0.92, roughness: 0.18 });
+      const zipTieMat = new THREE.MeshStandardMaterial({ color: 0x09090B, roughness: 0.55 });
 
       const addTube = (pts, radius = 0.008, mat = hoseMat) => {
         const curve = new THREE.CatmullRomCurve3(
@@ -5474,7 +6076,8 @@
           'catmullrom',
           0.18
         );
-        const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, radius, 8, false), mat);
+        const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 80, radius, 14, false), mat);
+        mesh.castShadow = true;
         rigGroup.add(mesh);
         return curve;
       };
@@ -5485,6 +6088,7 @@
         rigGroup.add(tie);
       });
 
+      // Overhead Misting Pipe Line 1 (Back Row)
       addTube([
         [-0.45, 0.93, -0.68],
         [-0.68, 0.94, -0.68],
@@ -5497,8 +6101,9 @@
         [-0.45, 2.255, -0.22],
         [ 0.00, 2.255, -0.22],
         [ 0.45, 2.255, -0.22]
-      ], 0.0085);
+      ], 0.0088);
 
+      // Overhead Misting Pipe Line 2 (Front Row)
       addTube([
         [-0.13, 0.93, -0.68],
         [-0.62, 0.97, -0.695],
@@ -5512,58 +6117,72 @@
         [-0.45, 2.255, 0.22],
         [ 0.00, 2.255, 0.22],
         [ 0.45, 2.255, 0.22]
-      ], 0.0085);
+      ], 0.0088);
+
+      overheadSprayParticles = [];
+      sprayCones = [];
+      dripWaterParticles = [];
+
+      const mistConeGeo = new THREE.ConeGeometry(0.26, 0.94, 32, 1, true);
+      const dropGeoLarge = new THREE.SphereGeometry(0.010, 10, 10);
+      const dropGeoFine  = new THREE.SphereGeometry(0.0065, 8, 8);
 
       [-0.22, 0.22].forEach((barZ) => {
         [-0.45, 0.0, 0.45].forEach((nx) => {
-          const tee = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.045, 10), blueTeeMat);
+          const tee = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.048, 18), blueTeeMat);
           tee.rotation.z = Math.PI / 2;
           tee.position.set(nx, 2.255, barZ);
           rigGroup.add(tee);
 
-          const nozzleBody = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.014, 0.062, 10), hoseMat);
-          nozzleBody.position.set(nx, 2.218, barZ);
+          const nozzleBody = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.014, 0.052, 18), hoseMat);
+          nozzleBody.position.set(nx, 2.222, barZ);
           rigGroup.add(nozzleBody);
 
-          const coneGeo = new THREE.ConeGeometry(0.24, 0.92, 20, 1, true);
+          const brassHead = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.011, 0.020, 6), brassTipMat);
+          brassHead.position.set(nx, 2.188, barZ);
+          rigGroup.add(brassHead);
+
+          // Soft Gradient Volumetric Mist Cone
           const coneMat = new THREE.MeshBasicMaterial({
-            color: 0x7DD3FC,
+            map: hdTextures.mist,
             transparent: true,
-            opacity: 0.18,
+            opacity: 0.48,
             side: THREE.DoubleSide,
             depthWrite: false
           });
-          const sprayCone = new THREE.Mesh(coneGeo, coneMat);
-          sprayCone.position.set(nx, 2.185 - 0.46, barZ);
+          const sprayCone = new THREE.Mesh(mistConeGeo, coneMat);
+          sprayCone.position.set(nx, 2.18 - 0.47, barZ);
           sprayGroup.add(sprayCone);
           sprayCones.push({ mesh: sprayCone, phase: (nx + barZ) * 2.1 });
 
-          for (let p = 0; p < 14; p++) {
+          // Fine Shimmering Mist Droplets (20 per nozzle)
+          for (let p = 0; p < 20; p++) {
             const drop = new THREE.Mesh(
-              new THREE.SphereGeometry(p % 3 === 0 ? 0.013 : 0.0085, 6, 6),
+              p % 3 === 0 ? dropGeoLarge : dropGeoFine,
               new THREE.MeshBasicMaterial({
-                color: p % 2 === 0 ? 0x38BDF8 : 0xBAE6FD,
+                color: p % 2 === 0 ? 0x7DD3FC : 0xE0F2FE,
                 transparent: true,
-                opacity: 0.78
+                opacity: 0.72
               })
             );
-            drop.position.set(nx, 2.18 - (p / 14) * 0.92, barZ);
+            drop.position.set(nx, 2.18 - (p / 20) * 0.94, barZ);
             sprayGroup.add(drop);
             overheadSprayParticles.push({
               mesh: drop,
               baseX: nx,
               baseZ: barZ,
-              startY: 2.185,
+              startY: 2.18,
               endY: 1.24,
-              offset: p / 14,
-              speed: 0.014 + (p % 4) * 0.0025,
-              spread: 0.22,
-              radialAngle: (p * Math.PI * 2) / 7
+              offset: p / 20,
+              speed: 0.013 + (p % 5) * 0.0022,
+              spread: 0.24,
+              radialAngle: (p * Math.PI * 2) / 10
             });
           }
         });
       });
 
+      // Left Drip Manifold & 3 Brass Emitters
       addTube([
         [ 0.19, 0.93, -0.68],
         [-0.35, 0.91, -0.68],
@@ -5576,8 +6195,9 @@
         [-0.76, 1.25, 0.32]
       ], 0.0075);
 
+      const dripGeo = new THREE.SphereGeometry(0.008, 10, 10);
       [-0.32, 0.0, 0.32].forEach((nz) => {
-        const tee = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.04, 10), blueTeeMat);
+        const tee = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.042, 16), blueTeeMat);
         tee.rotation.x = Math.PI / 2;
         tee.position.set(-0.76, 1.25, nz);
         rigGroup.add(tee);
@@ -5589,17 +6209,17 @@
           [-0.57, 1.32, nz]
         ], 0.006);
 
-        const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.032, 10), brassTipMat);
+        const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.010, 0.032, 12), brassTipMat);
         tip.rotation.z = -1.25;
         tip.position.set(-0.555, 1.312, nz);
         rigGroup.add(tip);
 
-        for (let d = 0; d < 4; d++) {
+        for (let d = 0; d < 5; d++) {
           const dripDrop = new THREE.Mesh(
-            new THREE.SphereGeometry(0.009, 6, 6),
-            new THREE.MeshBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.85 })
+            dripGeo,
+            new THREE.MeshBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.88 })
           );
-          dripDrop.position.set(-0.545, 1.305 - d * 0.035, nz);
+          dripDrop.position.set(-0.545, 1.305 - d * 0.028, nz);
           dripSprayGroup.add(dripDrop);
           dripWaterParticles.push({
             mesh: dripDrop,
@@ -5607,12 +6227,13 @@
             baseZ: nz,
             startY: 1.308,
             endY: 1.17,
-            offset: d * 0.25,
+            offset: d * 0.2,
             speed: 0.022
           });
         }
       });
 
+      // Right Drip Manifold & 3 Brass Emitters
       addTube([
         [ 0.51, 0.93, -0.68],
         [ 0.74, 0.93, -0.68],
@@ -5626,7 +6247,7 @@
       ], 0.0075);
 
       [-0.32, 0.0, 0.32].forEach((nz) => {
-        const tee = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.04, 10), blueTeeMat);
+        const tee = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.042, 16), blueTeeMat);
         tee.rotation.x = Math.PI / 2;
         tee.position.set(0.76, 1.25, nz);
         rigGroup.add(tee);
@@ -5638,17 +6259,17 @@
           [0.57, 1.32, nz]
         ], 0.006);
 
-        const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.032, 10), brassTipMat);
+        const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.010, 0.032, 12), brassTipMat);
         tip.rotation.z = 1.25;
         tip.position.set(0.555, 1.312, nz);
         rigGroup.add(tip);
 
-        for (let d = 0; d < 4; d++) {
+        for (let d = 0; d < 5; d++) {
           const dripDrop = new THREE.Mesh(
-            new THREE.SphereGeometry(0.009, 6, 6),
-            new THREE.MeshBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.85 })
+            dripGeo,
+            new THREE.MeshBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.88 })
           );
-          dripDrop.position.set(0.545, 1.305 - d * 0.035, nz);
+          dripDrop.position.set(0.545, 1.305 - d * 0.028, nz);
           dripSprayGroup.add(dripDrop);
           dripWaterParticles.push({
             mesh: dripDrop,
@@ -5656,27 +6277,35 @@
             baseZ: nz,
             startY: 1.308,
             endY: 1.17,
-            offset: d * 0.25,
+            offset: d * 0.2,
             speed: 0.022
           });
         }
       });
     }
 
-    function buildLowerShelfAndFourTanks() {
-      const tubBlackMat = new THREE.MeshStandardMaterial({ color: 0x1E1E1C, roughness: 0.6 });
-      const pinkLinerMat = new THREE.MeshStandardMaterial({ color: 0xD982B5, roughness: 0.55, side: THREE.DoubleSide });
-      const soilDarkMat = new THREE.MeshStandardMaterial({ color: 0x4A3728, roughness: 0.95 });
+    function buildLowerShelfAndFourTanks(maxAniso) {
+      const tubBlackMat = new THREE.MeshStandardMaterial({ color: 0x1E1E20, roughness: 0.52, metalness: 0.12 });
+      const pinkLinerMat = new THREE.MeshStandardMaterial({ color: 0xE292BE, roughness: 0.48, side: THREE.DoubleSide });
+      const soilDarkMat = new THREE.MeshStandardMaterial({
+        map: hdTextures.soil,
+        bumpMap: hdTextures.soilBump,
+        bumpScale: 0.01,
+        roughness: 0.94
+      });
 
       [-0.24, 0.28].forEach((tx) => {
         const tub = new THREE.Group();
         tub.position.set(tx, 0.35, 0.05);
 
         const outerBox = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.44), tubBlackMat);
+        outerBox.castShadow = true;
+        outerBox.receiveShadow = true;
         tub.add(outerBox);
 
-        const linerRim = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.05, 0.47), pinkLinerMat);
+        const linerRim = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.048, 0.47), pinkLinerMat);
         linerRim.position.y = 0.08;
+        linerRim.castShadow = true;
         tub.add(linerRim);
 
         const innerSoil = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.04, 0.40), soilDarkMat);
@@ -5686,47 +6315,85 @@
         rigGroup.add(tub);
       });
 
+      // High-Clarity Physical Plastic Reservoir Material
       const bottlePlasticMat = new THREE.MeshPhysicalMaterial({
-        color: 0xE0F2FE,
+        color: 0xF0F9FF,
         transparent: true,
-        opacity: 0.42,
-        roughness: 0.15
+        opacity: 0.34,
+        roughness: 0.08,
+        metalness: 0.04,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.06,
+        reflectivity: 0.9
       });
 
       const tankConfigs = [
-        { pos: [-1.06, 0.22, 0.28], liquidColor: 0x38BDF8, capColor: 0xEA580C, pumpX: -0.48, laneX: -0.94, laneY: 0.76 },
-        { pos: [-1.06, 0.22, -0.28], liquidColor: 0x2E6F40, capColor: 0x15803D, pumpX: -0.16, laneX: -0.90, laneY: 0.79 },
-        { pos: [ 1.06, 0.22, -0.28], liquidColor: 0x0EA5E9, capColor: 0x0369A1, pumpX: 0.16, laneX: 0.90, laneY: 0.79 },
-        { pos: [ 1.06, 0.22, 0.28], liquidColor: 0xD97706, capColor: 0xB45309, pumpX: 0.48, laneX: 0.94, laneY: 0.76 }
+        { key: 'air',         title: 'AIR',         sub: 'CH1 • IRIGASI',     accent: '#0284C7', pos: [-1.06, 0.22,  0.28], liquidColor: 0x38BDF8, capColor: 0x0284C7, pumpX: -0.48, laneX: -0.94, laneY: 0.76 },
+        { key: 'nutrisi',     title: 'NUTRISI',     sub: 'CH2 • AB MIX',      accent: '#2E6F40', pos: [-1.06, 0.22, -0.28], liquidColor: 0x2E6F40, capColor: 0x15803D, pumpX: -0.16, laneX: -0.90, laneY: 0.79 },
+        { key: 'fungisida',   title: 'FUNGISIDA',   sub: 'CH3 • JAMUR',       accent: '#D97706', pos: [ 1.06, 0.22, -0.28], liquidColor: 0xF59E0B, capColor: 0xB45309, pumpX:  0.16, laneX:  0.90, laneY: 0.79 },
+        { key: 'insektisida', title: 'INSEKTISIDA', sub: 'CH4 • THRIPS',      accent: '#E11D48', pos: [ 1.06, 0.22,  0.28], liquidColor: 0xFB7185, capColor: 0xBE123C, pumpX:  0.48, laneX:  0.94, laneY: 0.76 }
       ];
 
-      const blueTubeMat = new THREE.MeshStandardMaterial({ color: 0x60A5FA, transparent: true, opacity: 0.85 });
+      const blueTubeMat = new THREE.MeshPhysicalMaterial({
+        color: 0x60A5FA,
+        transparent: true,
+        opacity: 0.78,
+        roughness: 0.15,
+        clearcoat: 0.8
+      });
 
-      tankConfigs.forEach((tk) => {
+      tankLiquidMeshes = [];
+      tankConfigs.forEach((tk, idx) => {
         const [gx, gy, gz] = tk.pos;
         const gal = new THREE.Group();
         gal.position.set(gx, gy, gz);
 
-        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.36, 20), bottlePlasticMat);
+        // Smooth 40-segment bottle body + molded structural ribs
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.138, 0.138, 0.36, 40), bottlePlasticMat);
+        body.castShadow = true;
         gal.add(body);
 
+        [-0.08, 0.08].forEach(ry => {
+          const rib = new THREE.Mesh(new THREE.TorusGeometry(0.139, 0.004, 10, 40), bottlePlasticMat);
+          rib.rotation.x = Math.PI / 2;
+          rib.position.y = ry;
+          gal.add(rib);
+        });
+
         const water = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.127, 0.127, 0.24, 20),
-          new THREE.MeshStandardMaterial({ color: tk.liquidColor, transparent: true, opacity: 0.65 })
+          new THREE.CylinderGeometry(0.128, 0.128, 0.24, 36),
+          new THREE.MeshPhysicalMaterial({
+            color: tk.liquidColor,
+            transparent: true,
+            opacity: 0.68,
+            roughness: 0.12,
+            clearcoat: 0.6
+          })
         );
         water.position.y = -0.05;
         gal.add(water);
+        tankLiquidMeshes.push({ mesh: water, baseY: -0.05, phase: idx * 1.4, key: tk.key });
 
-        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.105, 0.08, 16), bottlePlasticMat);
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.108, 0.082, 32), bottlePlasticMat);
         neck.position.y = 0.21;
         gal.add(neck);
 
         const cap = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.047, 0.047, 0.035, 16),
-          new THREE.MeshStandardMaterial({ color: tk.capColor, roughness: 0.4 })
+          new THREE.CylinderGeometry(0.048, 0.048, 0.036, 28),
+          new THREE.MeshStandardMaterial({ color: tk.capColor, roughness: 0.32, metalness: 0.1 })
         );
-        cap.position.y = 0.26;
+        cap.position.y = 0.262;
+        cap.castShadow = true;
         gal.add(cap);
+
+        // Curved crisp front label wrapped on bottle
+        const labelTex = createTankLabelTexture(tk.title, tk.sub, tk.accent, maxAniso);
+        const labelMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.141, 0.141, 0.105, 32, 1, true, -Math.PI * 0.32, Math.PI * 0.64),
+          new THREE.MeshBasicMaterial({ map: labelTex, transparent: true })
+        );
+        labelMesh.position.y = 0.01;
+        gal.add(labelMesh);
 
         rigGroup.add(gal);
 
@@ -5738,14 +6405,14 @@
           new THREE.Vector3(tk.pumpX, tk.laneY, -0.67),
           new THREE.Vector3(tk.pumpX - 0.01, 0.82, -0.67)
         ], false, 'catmullrom', 0.18);
-        rigGroup.add(new THREE.Mesh(new THREE.TubeGeometry(suctionCurve, 48, 0.0072, 8, false), blueTubeMat));
+        rigGroup.add(new THREE.Mesh(new THREE.TubeGeometry(suctionCurve, 64, 0.0074, 12, false), blueTubeMat));
       });
     }
 
     function buildBlackBoxSensorAndControlCables() {
-      const blackCableMat = new THREE.MeshStandardMaterial({ color: 0x141413, roughness: 0.48, metalness: 0.15 });
-      const orangeSensorMat = new THREE.MeshStandardMaterial({ color: 0xEA580C, roughness: 0.42 });
-      const greyShieldedMat = new THREE.MeshStandardMaterial({ color: 0x3F3F46, roughness: 0.45 });
+      const blackCableMat = new THREE.MeshStandardMaterial({ color: 0x161618, roughness: 0.42, metalness: 0.18 });
+      const orangeSensorMat = new THREE.MeshStandardMaterial({ color: 0xEA580C, roughness: 0.36, metalness: 0.08 });
+      const greyShieldedMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.38, metalness: 0.25 });
 
       const addStaticCable = (pts, radius = 0.0065, mat = blackCableMat) => {
         const curve = new THREE.CatmullRomCurve3(
@@ -5754,7 +6421,7 @@
           'catmullrom',
           0.18
         );
-        const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, radius, 8, false), mat);
+        const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 72, radius, 12, false), mat);
         mesh.castShadow = true;
         rigGroup.add(mesh);
         return curve;
@@ -5839,6 +6506,7 @@
     }
 
     function buildElectricalWiringHarness() {
+      flowPulses = [];
       const addWireWithPulse = (pts, colorHex, pulseColorHex, category) => {
         const curve = new THREE.CatmullRomCurve3(
           pts.map(p => new THREE.Vector3(...p)),
@@ -5847,13 +6515,18 @@
           0.16
         );
         const wireMesh = new THREE.Mesh(
-          new THREE.TubeGeometry(curve, 64, 0.009, 8, false),
-          new THREE.MeshBasicMaterial({ color: colorHex })
+          new THREE.TubeGeometry(curve, 72, 0.009, 12, false),
+          new THREE.MeshStandardMaterial({
+            color: colorHex,
+            emissive: colorHex,
+            emissiveIntensity: 0.35,
+            roughness: 0.3
+          })
         );
         wiringHarnessGroup.add(wireMesh);
 
         const pulseMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.022, 10, 10),
+          new THREE.SphereGeometry(0.023, 16, 16),
           new THREE.MeshBasicMaterial({ color: pulseColorHex })
         );
         wiringHarnessGroup.add(pulseMesh);
@@ -5955,6 +6628,15 @@
       if (dripSprayGroup) {
         dripSprayGroup.visible = dripSprayOn;
       }
+
+      // Nyalakan ring indikator pada 4 pompa fisik belakang saat aktif
+      PUMP_KEYS.forEach((k) => {
+        if (pumpMotorGlows[k] && pumpMotorGlows[k].material) {
+          const on = app.pumps[k].active || (app.nozzleWaterTestActive && k === 'air');
+          pumpMotorGlows[k].material.emissiveIntensity = on ? 2.2 : 0.0;
+        }
+      });
+
       const hudAir  = document.getElementById('hud-pump-air');
       const hudNut  = document.getElementById('hud-pump-nutrisi');
       const hudFung = document.getElementById('hud-pump-fungisida');
@@ -5963,6 +6645,8 @@
       if (hudNut)  hudNut.textContent  = app.pumps.nutrisi.active ? '1' : '0';
       if (hudFung) hudFung.textContent = app.pumps.fungisida.active ? '1' : '0';
       if (hudInsk) hudInsk.textContent = app.pumps.insektisida.active ? '1' : '0';
+
+      update3DLCDScreen();
     }
 
     function toggleWiringSchematic() {
@@ -5972,7 +6656,7 @@
       }
 
       planterTranslucentMeshes.forEach((mat) => {
-        mat.opacity = app.wiringVisible ? 0.35 : 1.0;
+        mat.opacity = app.wiringVisible ? 0.32 : 1.0;
       });
 
       document.getElementById('btn-wiring-mode-label').textContent = app.wiringVisible
@@ -5980,8 +6664,8 @@
         : 'Buka Rangkaian Listrik 3D';
 
       document.getElementById('canvas-status-pill').textContent = app.wiringVisible
-        ? 'VISUAL ALIRAN LISTRIK • KABEL & PIPA'
-        : '3D • ORBIT INTERAKTIF';
+        ? '3D HD • ALIRAN LISTRIK & PIPA'
+        : '3D HD • ORBIT INTERAKTIF';
     }
 
     function toggleAutoRotate() {
@@ -6008,6 +6692,8 @@
       requestAnimationFrame(animate3DLoop);
       if (!renderer || !scene || !camera) return;
 
+      const tSec = performance.now() * 0.001;
+
       if (isCameraLerping && controls) {
         camera.position.x += (desiredCamPos.x - camera.position.x) * 0.08;
         camera.position.y += (desiredCamPos.y - camera.position.y) * 0.08;
@@ -6022,24 +6708,37 @@
         }
       }
 
+      // Subtle organic breeze sway on chili canopies
+      const windAmp = (sprayGroup && sprayGroup.visible) ? 0.022 : 0.008;
+      plantCanopies.forEach((pc) => {
+        pc.group.rotation.z = Math.sin(tSec * 1.8 + pc.phase) * windAmp;
+        pc.group.rotation.x = Math.cos(tSec * 1.4 + pc.phase) * (windAmp * 0.65);
+      });
+
+      // Subtle liquid ripple inside active reservoir tanks
+      tankLiquidMeshes.forEach((tl) => {
+        const active = app.pumps[tl.key]?.active || (app.nozzleWaterTestActive && tl.key === 'air');
+        tl.mesh.position.y = tl.baseY + (active ? Math.sin(tSec * 6.0 + tl.phase) * 0.004 : 0);
+      });
+
       if (sprayGroup && sprayGroup.visible) {
-        const nowSec = performance.now() * 0.004;
+        const nowSec = tSec * 4.0;
         sprayCones.forEach((sc) => {
-          sc.mesh.material.opacity = 0.14 + Math.sin(nowSec + sc.phase) * 0.05;
+          sc.mesh.material.opacity = 0.42 + Math.sin(nowSec + sc.phase) * 0.09;
         });
 
-        overheadSprayParticles.forEach((sp, i) => {
+        overheadSprayParticles.forEach((sp) => {
           sp.offset = (sp.offset + sp.speed) % 1;
           const y = sp.startY - sp.offset * (sp.startY - sp.endY);
           const cone = sp.offset * sp.spread;
-          const angle = sp.radialAngle + sp.offset * 3.5;
+          const angle = sp.radialAngle + sp.offset * 3.8;
           sp.mesh.position.set(
             sp.baseX + Math.cos(angle) * cone,
             y,
             sp.baseZ + Math.sin(angle) * cone
           );
-          sp.mesh.scale.setScalar(0.55 + sp.offset * 0.95);
-          sp.mesh.material.opacity = (1 - sp.offset * 0.65) * 0.85;
+          sp.mesh.scale.setScalar(0.55 + sp.offset * 0.9);
+          sp.mesh.material.opacity = (1 - sp.offset * 0.72) * 0.85;
         });
       }
 
