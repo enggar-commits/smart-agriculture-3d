@@ -151,11 +151,19 @@
         </div>
       </div>
 
-      <!-- Right: Connection Badge + Camera Reset + Warm/Dark Theme Toggle -->
+      <!-- Right: Admin PIN Pill + Connection Badge + Camera Reset + Theme Toggle -->
       <div class="flex items-center gap-2 shrink-0">
+        <button onclick="onAdminBadgeClick()" id="header-admin-badge" title="Buka / Kunci Mode Admin (PIN)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[11px] font-mono font-semibold tracking-wider uppercase text-[#6B6A65] dark:text-[#9E9C95] hover:border-[#D97706] transition cursor-pointer">
+          <svg id="header-admin-icon" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span id="header-admin-label" class="hidden sm:inline">PANTAU</span>
+        </button>
+
         <button onclick="navigateTo('setelan')" id="header-conn-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[11px] font-mono font-semibold tracking-wider uppercase hover:border-[#2E6F40] transition cursor-pointer">
           <span id="header-conn-dot" class="w-2 h-2 rounded-full bg-[#D97706]"></span>
-          <span id="header-conn-label">BELUM TERHUBUNG</span>
+          <span id="header-conn-label">MENGHUBUNGKAN...</span>
         </button>
 
         <button onclick="resetCameraPreset()" title="Reset Kamera 3D" class="w-8 h-8 rounded-full bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] flex items-center justify-center text-[#1C1C1A] dark:text-[#F4F3EE] hover:bg-[#ECE9E0] dark:hover:bg-[#2A2A27] transition">
@@ -279,14 +287,14 @@
       <div class="rounded-2xl bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="space-y-0.5">
           <div id="conn-banner-heading" class="text-sm font-semibold text-[#1C1C1A] dark:text-[#F4F3EE]">
-            Belum Terhubung ke ThingsBoard Cloud
+            Menghubungkan ke Server Proxy ThingsBoard (/api/tb)...
           </div>
           <p id="conn-banner-sub" class="text-xs text-[#6B6A65] dark:text-[#9E9C95]">
-            Masukkan JWT Token &amp; Device ID ESP32 pada menu Setelan untuk mulai menarik telemetri real-time.
+            Monitoring sensor real-time langsung aktif untuk seluruh pengguna tanpa login. Kendali pompa &amp; YOLO dilindungi PIN Admin.
           </p>
         </div>
-        <button onclick="navigateTo('setelan')" class="px-4 py-2.5 rounded-full bg-[#1C1C1A] dark:bg-[#F4F3EE] text-white dark:text-[#1C1C1A] text-xs font-semibold hover:opacity-90 transition shrink-0 self-start sm:self-center">
-          Buka Setelan API
+        <button id="conn-banner-btn" onclick="onConnBannerBtnClick()" class="px-4 py-2.5 rounded-full bg-[#1C1C1A] dark:bg-[#F4F3EE] text-white dark:text-[#1C1C1A] text-xs font-semibold hover:opacity-90 transition shrink-0 self-start sm:self-center">
+          Buka Mode Admin (PIN)
         </button>
       </div>
 
@@ -709,8 +717,13 @@
         <div class="lg:col-span-7 rounded-2xl bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] p-6 flex flex-col justify-between space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div class="text-[11px] font-mono tracking-widest uppercase text-[#6B6A65] dark:text-[#9E9C95]">
-                — KENDALI AKTUATOR • SHARED ATTRIBUTES API
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-mono tracking-widest uppercase text-[#6B6A65] dark:text-[#9E9C95]">
+                  — KENDALI AKTUATOR • SHARED ATTRIBUTES API
+                </span>
+                <button id="actuator-admin-pill" onclick="onAdminBadgeClick()" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#D97706]/15 text-[#D97706] hover:opacity-85 transition cursor-pointer">
+                  TERKUNCI • PIN ADMIN
+                </button>
               </div>
               <h3 class="text-xl font-bold text-[#1C1C1A] dark:text-[#F4F3EE] mt-0.5">
                 Mode &amp; Perangkat (4 Pompa Fuzzy Mamdani)
@@ -1095,104 +1108,163 @@
     <section id="section-setelan" class="hidden space-y-6">
       <div>
         <div class="text-[11px] font-mono tracking-widest uppercase text-[#6B6A65] dark:text-[#9E9C95]">
-          — KONFIGURASI INTEGRASI CLOUD • PERSISTEN DI LOCALSTORAGE
+          — KONFIGURASI INTEGRASI CLOUD • SERVER AUTO-LOGIN &amp; PIN ADMIN
         </div>
         <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1C1A] dark:text-[#F4F3EE] mt-0.5">
-          Setelan REST API ThingsBoard Cloud
+          Setelan Koneksi ThingsBoard Cloud
         </h2>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Left 7 Cols: Configuration Form -->
         <div class="lg:col-span-7 rounded-2xl bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] p-6 space-y-5">
-          <!-- Server URL Selector / Input -->
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between">
-              <label class="text-xs font-semibold text-[#1C1C1A] dark:text-[#F4F3EE]">Server URL ThingsBoard Cloud</label>
-              <div class="flex gap-1.5">
-                <button type="button" onclick="setServerUrlPreset('https://eu.thingsboard.cloud')" class="px-2.5 py-0.5 rounded-md bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[10px] font-mono hover:border-[#2E6F40]">
-                  eu.thingsboard.cloud
-                </button>
-                <button type="button" onclick="setServerUrlPreset('https://thingsboard.cloud')" class="px-2.5 py-0.5 rounded-md bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[10px] font-mono hover:border-[#2E6F40]">
-                  thingsboard.cloud
-                </button>
-              </div>
+
+          <!-- Connection Mode Switcher: Server Proxy (Default) vs Direct Browser -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#E6E2D8] dark:border-[#2E2E2A]">
+            <div>
+              <div class="text-xs font-semibold text-[#1C1C1A] dark:text-[#F4F3EE]">Arsitektur Koneksi Cloud</div>
+              <div class="text-[11px] text-[#6B6A65] dark:text-[#9E9C95]">Gunakan Server Proxy agar semua user langsung pantau tanpa login</div>
             </div>
-            <input id="cfg-server-url" type="text" value="https://eu.thingsboard.cloud" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono focus:outline-none">
+            <div class="inline-flex p-1 rounded-full bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A]">
+              <button id="conn-mode-proxy" onclick="switchConnectionMode('proxy')" class="px-3.5 py-1.5 rounded-full text-[11px] font-semibold bg-[#1C1C1A] text-white dark:bg-[#F4F3EE] dark:text-[#1C1C1A] transition">
+                Server Proxy (Auto-Login)
+              </button>
+              <button id="conn-mode-direct" onclick="switchConnectionMode('direct')" class="px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-[#6B6A65] transition">
+                Direct Browser (Lokal)
+              </button>
+            </div>
           </div>
 
-          <!-- Authentication Mode Tabs -->
-          <div class="space-y-3">
-            <div class="flex items-center justify-between flex-wrap gap-2">
-              <span class="text-xs font-semibold text-[#1C1C1A] dark:text-[#F4F3EE]">Metode Autentikasi JWT</span>
-              <div class="inline-flex p-1 rounded-full bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A]">
-                <button id="auth-tab-login" onclick="switchAuthTab('login')" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-[#1C1C1A] text-white dark:bg-[#F4F3EE] dark:text-[#1C1C1A]">
-                  Auto-Login (Email &amp; Password)
-                </button>
-                <button id="auth-tab-token" onclick="switchAuthTab('token')" class="px-3 py-1 rounded-full text-[11px] font-semibold text-[#6B6A65]">
-                  Manual JWT Token
-                </button>
+          <!-- PANEL A: SERVER PROXY AUTO-LOGIN (/api/tb) -->
+          <div id="panel-conn-proxy" class="space-y-4">
+            <div class="p-4 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] space-y-2.5 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-[#6B6A65] dark:text-[#9E9C95]">Endpoint Proxy Vercel</span>
+                <span class="font-mono font-semibold text-[#2E6F40]">/api/tb</span>
               </div>
-            </div>
-
-            <!-- Tab A: Auto-Login -->
-            <div id="auth-panel-login" class="p-4 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] space-y-3">
-              <p class="text-[11px] text-[#6B6A65] dark:text-[#9E9C95]">
-                Memanggil <code class="font-mono">POST /api/auth/login</code> untuk mendapatkan JWT Token dan memperbaruinya otomatis saat kedaluwarsa (HTTP 401). Jika login pakai Google/SSO, gunakan tab <strong>Manual JWT Token</strong>.
-              </p>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input id="cfg-username" type="email" placeholder="Email akun ThingsBoard..." class="px-3 py-2 rounded-lg bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs">
-                <input id="cfg-password" type="password" placeholder="Password akun..." class="px-3 py-2 rounded-lg bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-[#6B6A65] dark:text-[#9E9C95]">Server ThingsBoard Aktif</span>
+                <span id="proxy-info-server" class="font-mono text-[#1C1C1A] dark:text-[#F4F3EE]">eu.thingsboard.cloud</span>
               </div>
-            </div>
-
-            <!-- Tab B: Manual JWT Token -->
-            <div id="auth-panel-token" class="hidden p-4 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] space-y-3">
-              <div class="p-3 rounded-lg bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[11px] text-[#6B6A65] dark:text-[#9E9C95] space-y-1.5">
-                <div class="font-semibold text-[#1C1C1A] dark:text-[#F4F3EE]">Cara Cepat Ambil Token (Login Google / Akun Pribadi):</div>
-                <div>1. Buka tab browser <strong>eu.thingsboard.cloud</strong> yang sudah login, lalu tekan <kbd class="px-1.5 py-0.5 rounded bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] font-mono text-[10px]">F12</kbd> → pilih tab <strong>Console</strong>.</div>
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                  <span>2. Jalankan perintah berikut: <code class="font-mono text-[#2E6F40] font-semibold">copy(localStorage.getItem('jwt_token'))</code></span>
-                  <button type="button" onclick="copyConsoleSnippet(&quot;copy(localStorage.getItem('jwt_token'))&quot;, this)" class="px-2.5 py-1 rounded-md bg-[#1C1C1A] dark:bg-[#F4F3EE] text-white dark:text-[#1C1C1A] font-mono text-[10px] font-semibold hover:opacity-90 transition">
-                    Salin Perintah
+              <div class="flex items-center justify-between">
+                <span class="text-[#6B6A65] dark:text-[#9E9C95]">ESP32 Device ID (Server)</span>
+                <span id="proxy-info-device" class="font-mono text-[#1C1C1A] dark:text-[#F4F3EE]">Memeriksa server...</span>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-[#E6E2D8] dark:border-[#2E2E2A]">
+                <span class="text-[#6B6A65] dark:text-[#9E9C95]">Akses Kendali Pompa &amp; YOLO</span>
+                <div class="flex items-center gap-2">
+                  <span id="proxy-info-admin" class="font-mono font-semibold text-[#D97706]">Terkunci (Mode Pantau)</span>
+                  <button type="button" onclick="onAdminBadgeClick()" id="btn-setelan-admin" class="px-3 py-1 rounded-lg bg-[#1C1C1A] dark:bg-[#F4F3EE] text-white dark:text-[#1C1C1A] text-[11px] font-semibold hover:opacity-90 transition">
+                    Masukkan PIN
                   </button>
                 </div>
-                <div>3. Token otomatis tersalin ke clipboard — langsung <strong>Paste (Ctrl+V)</strong> pada kotak di bawah ini.</div>
               </div>
+            </div>
 
-              <div>
-                <label class="block text-[11px] font-semibold text-[#1C1C1A] dark:text-[#F4F3EE] mb-1">JWT Access Token *</label>
-                <textarea id="cfg-manual-jwt" rows="3" placeholder="Paste hasil copy(localStorage.getItem('jwt_token')) di sini (eyJhbGciOiJIUzUxMiJ9...)" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono focus:outline-none"></textarea>
+            <div class="p-3.5 rounded-xl bg-[#2E6F40]/5 border border-[#2E6F40]/20 text-[11px] text-[#6B6A65] dark:text-[#9E9C95] space-y-1">
+              <div class="font-semibold text-[#1C1C1A] dark:text-[#F4F3EE]">Checklist Vercel Environment Variables (Cukup Isi 1× di Dashboard Vercel):</div>
+              <div class="font-mono text-[10px] leading-relaxed">
+                • <strong>TB_SERVER_URL</strong> = https://eu.thingsboard.cloud<br>
+                • <strong>TB_USERNAME</strong> = email akun ThingsBoard<br>
+                • <strong>TB_PASSWORD</strong> = password akun ThingsBoard (auto-login &amp; auto-refresh)<br>
+                • <strong>TB_ESP_DEVICE_ID</strong> = 63208bb0-ca14-11f1-b7e2-11f1cb81fc8d<br>
+                • <strong>ADMIN_PIN</strong> = PIN rahasia untuk membuka kendali pompa &amp; YOLO
               </div>
+            </div>
+          </div>
 
-              <div>
-                <div class="flex items-center justify-between mb-1">
-                  <label class="block text-[11px] text-[#6B6A65]">Refresh Token (Opsional — auto-perpanjang sesi SSO)</label>
-                  <button type="button" onclick="copyConsoleSnippet(&quot;copy(localStorage.getItem('refresh_token'))&quot;, this)" class="text-[10px] font-mono text-[#2E6F40] underline hover:opacity-80">
-                    Salin Perintah Refresh Token
+          <!-- PANEL B: DIRECT BROWSER API (FALLBACK LOKAL) -->
+          <div id="panel-conn-direct" class="hidden space-y-5">
+            <!-- Server URL Selector / Input -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-[#1C1C1A] dark:text-[#F4F3EE]">Server URL ThingsBoard Cloud</label>
+                <div class="flex gap-1.5">
+                  <button type="button" onclick="setServerUrlPreset('https://eu.thingsboard.cloud')" class="px-2.5 py-0.5 rounded-md bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[10px] font-mono hover:border-[#2E6F40]">
+                    eu.thingsboard.cloud
+                  </button>
+                  <button type="button" onclick="setServerUrlPreset('https://thingsboard.cloud')" class="px-2.5 py-0.5 rounded-md bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[10px] font-mono hover:border-[#2E6F40]">
+                    thingsboard.cloud
                   </button>
                 </div>
-                <input id="cfg-refresh-jwt" type="text" placeholder="Opsional: hasil copy(localStorage.getItem('refresh_token'))" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono focus:outline-none">
+              </div>
+              <input id="cfg-server-url" type="text" value="https://eu.thingsboard.cloud" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono focus:outline-none">
+            </div>
+
+            <!-- Authentication Mode Tabs -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <span class="text-xs font-semibold text-[#1C1C1A] dark:text-[#F4F3EE]">Metode Autentikasi JWT</span>
+                <div class="inline-flex p-1 rounded-full bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A]">
+                  <button id="auth-tab-login" onclick="switchAuthTab('login')" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-[#1C1C1A] text-white dark:bg-[#F4F3EE] dark:text-[#1C1C1A]">
+                    Auto-Login (Email &amp; Password)
+                  </button>
+                  <button id="auth-tab-token" onclick="switchAuthTab('token')" class="px-3 py-1 rounded-full text-[11px] font-semibold text-[#6B6A65]">
+                    Manual JWT Token
+                  </button>
+                </div>
+              </div>
+
+              <!-- Tab A: Auto-Login -->
+              <div id="auth-panel-login" class="p-4 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] space-y-3">
+                <p class="text-[11px] text-[#6B6A65] dark:text-[#9E9C95]">
+                  Memanggil <code class="font-mono">POST /api/auth/login</code> langsung dari browser lokal. Untuk pemakaian multi-user online, gunakan tab <strong>Server Proxy (Auto-Login)</strong>.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input id="cfg-username" type="email" placeholder="Email akun ThingsBoard..." class="px-3 py-2 rounded-lg bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs">
+                  <input id="cfg-password" type="password" placeholder="Password akun..." class="px-3 py-2 rounded-lg bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs">
+                </div>
+              </div>
+
+              <!-- Tab B: Manual JWT Token -->
+              <div id="auth-panel-token" class="hidden p-4 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] space-y-3">
+                <div class="p-3 rounded-lg bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[11px] text-[#6B6A65] dark:text-[#9E9C95] space-y-1.5">
+                  <div class="font-semibold text-[#1C1C1A] dark:text-[#F4F3EE]">Cara Cepat Ambil Token (Login Google / Akun Pribadi):</div>
+                  <div>1. Buka tab browser <strong>eu.thingsboard.cloud</strong> yang sudah login, lalu tekan <kbd class="px-1.5 py-0.5 rounded bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] font-mono text-[10px]">F12</kbd> → pilih tab <strong>Console</strong>.</div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <span>2. Jalankan perintah berikut: <code class="font-mono text-[#2E6F40] font-semibold">copy(localStorage.getItem('jwt_token'))</code></span>
+                    <button type="button" onclick="copyConsoleSnippet(&quot;copy(localStorage.getItem('jwt_token'))&quot;, this)" class="px-2.5 py-1 rounded-md bg-[#1C1C1A] dark:bg-[#F4F3EE] text-white dark:text-[#1C1C1A] font-mono text-[10px] font-semibold hover:opacity-90 transition">
+                      Salin Perintah
+                    </button>
+                  </div>
+                  <div>3. Token otomatis tersalin ke clipboard — langsung <strong>Paste (Ctrl+V)</strong> pada kotak di bawah ini.</div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-semibold text-[#1C1C1A] dark:text-[#F4F3EE] mb-1">JWT Access Token *</label>
+                  <textarea id="cfg-manual-jwt" rows="3" placeholder="Paste hasil copy(localStorage.getItem('jwt_token')) di sini (eyJhbGciOiJIUzUxMiJ9...)" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono focus:outline-none"></textarea>
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="block text-[11px] text-[#6B6A65]">Refresh Token (Opsional — auto-perpanjang sesi SSO)</label>
+                    <button type="button" onclick="copyConsoleSnippet(&quot;copy(localStorage.getItem('refresh_token'))&quot;, this)" class="text-[10px] font-mono text-[#2E6F40] underline hover:opacity-80">
+                      Salin Perintah Refresh Token
+                    </button>
+                  </div>
+                  <input id="cfg-refresh-jwt" type="text" placeholder="Opsional: hasil copy(localStorage.getItem('refresh_token'))" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono focus:outline-none">
+                </div>
+              </div>
+            </div>
+
+            <!-- Device IDs -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-[#1C1C1A] dark:text-[#F4F3EE] mb-1">ESP32 Device ID (UUID) *</label>
+                <input id="cfg-esp-uuid" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#1C1C1A] dark:text-[#F4F3EE] mb-1">Device ID YOLO Terpisah (Opsional)</label>
+                <input id="cfg-rpi-uuid" type="text" placeholder="Kosongkan jika YOLO dikirim via ESP32" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono focus:outline-none">
               </div>
             </div>
           </div>
 
-          <!-- Device IDs & Polling Interval -->
+          <!-- Shared Polling Interval & Stale Timeout -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-[#1C1C1A] dark:text-[#F4F3EE] mb-1">ESP32 Device ID (UUID) *</label>
-              <input id="cfg-esp-uuid" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono focus:outline-none">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-[#1C1C1A] dark:text-[#F4F3EE] mb-1">Device ID YOLO Terpisah (Opsional)</label>
-              <input id="cfg-rpi-uuid" type="text" placeholder="Kosongkan jika YOLO dikirim via ESP32" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono focus:outline-none">
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-[#1C1C1A] dark:text-[#F4F3EE] mb-1">Interval Polling REST API</label>
-              <select id="cfg-poll-ms" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono focus:outline-none">
+              <label class="block text-xs font-semibold text-[#1C1C1A] dark:text-[#F4F3EE] mb-1">Interval Polling Telemetri</label>
+              <select id="cfg-poll-ms" onchange="onPollingSettingsChanged()" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono focus:outline-none">
                 <option value="2000">2000 ms (2 Detik - Uji Cepat)</option>
                 <option value="5000" selected>5000 ms (5 Detik - Rekomendasi)</option>
                 <option value="10000">10000 ms (10 Detik - Uji QoS)</option>
@@ -1200,7 +1272,7 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-[#1C1C1A] dark:text-[#F4F3EE] mb-1">Batas Waktu Stale ESP32 (Detik)</label>
-              <select id="cfg-stale-sec" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono focus:outline-none">
+              <select id="cfg-stale-sec" onchange="onPollingSettingsChanged()" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-mono focus:outline-none">
                 <option value="15">15 Detik (Sangat Ketat)</option>
                 <option value="20" selected>20 Detik (Default / Rekomendasi)</option>
                 <option value="30">30 Detik (Toleransi Sedang)</option>
@@ -1211,7 +1283,7 @@
 
           <div class="flex flex-wrap gap-2">
             <button onclick="connectAndTestRestApi()" class="flex-1 px-4 py-2.5 rounded-full bg-[#2E6F40] text-white text-xs font-semibold hover:opacity-90 transition">
-              Hubungkan &amp; Uji REST API
+              Hubungkan &amp; Uji Koneksi
             </button>
             <button onclick="disconnectFromThingsBoard()" class="px-4 py-2.5 rounded-full bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-medium hover:border-[#DC2626] hover:text-[#DC2626] transition">
               Putuskan Koneksi
@@ -1227,15 +1299,15 @@
           </div>
 
           <div id="http-console-log" class="h-60 overflow-y-auto p-3.5 rounded-xl bg-[#1C1C1A] text-[#E6E2D8] font-mono text-[11px] space-y-1.5 leading-relaxed">
-            <div class="text-emerald-400">[INIT] Sistem siap. Konfigurasi tersimpan otomatis di localStorage.</div>
-            <div class="text-zinc-400">[INFO] Parameter aktif ESP32: temperature, soil1..3, ph, 4 pompa (air, nutrisi, fungisida, insektisida), fuzzy_*_sec, yolo.</div>
+            <div class="text-emerald-400">[INIT] Mode default: Server Proxy Auto-Login (/api/tb).</div>
+            <div class="text-zinc-400">[INFO] Monitoring langsung aktif untuk semua user; kendali 4 pompa &amp; YOLO dilindungi PIN Admin.</div>
           </div>
 
           <div class="p-3.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[11px] text-[#6B6A65] dark:text-[#9E9C95] space-y-1">
             <div class="font-semibold text-[#1C1C1A] dark:text-[#F4F3EE]">Panduan Troubleshooting Cepat:</div>
-            <div>• <strong>HTTP 401:</strong> Token JWT kedaluwarsa — sistem otomatis memperbarui sesi jika memakai Auto-Login atau Refresh Token.</div>
-            <div>• <strong>HTTP 404:</strong> Periksa kembali UUID Device ESP32 di menu Entities → Devices ThingsBoard.</div>
-            <div>• <strong>CORS Error:</strong> Jalankan file HTML ini melalui domain Vercel HTTPS atau server lokal (<code class="font-mono">python -m http.server 8080</code>).</div>
+            <div>• <strong>HTTP 503 di /api/tb:</strong> Lengkapi 5 Environment Variables di Vercel lalu klik <em>Redeploy</em>.</div>
+            <div>• <strong>HTTP 403 Forbidden:</strong> PIN Admin belum dimasukkan atau tidak cocok dengan <code class="font-mono">ADMIN_PIN</code> di Vercel.</div>
+            <div>• <strong>HTTP 404 di /api/tb:</strong> Jika membuka lokal tanpa Vercel, beralih ke tab <strong>Direct Browser (Lokal)</strong>.</div>
           </div>
         </div>
       </div>
@@ -1276,6 +1348,50 @@
     </div>
   </nav>
 
+  <!-- ==================== 7. MODAL PIN ADMIN (PROTEKSI KENDALI AKTUATOR) ==================== -->
+  <div id="admin-pin-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs" onclick="if(event.target === this) closeAdminPinModal()">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] shadow-2xl p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#D97706]/10 border border-[#D97706]/30 flex items-center justify-center text-[#D97706] shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-[#1C1C1A] dark:text-[#F4F3EE]">Autentikasi PIN Admin</h3>
+            <p class="text-[11px] text-[#6B6A65] dark:text-[#9E9C95]">Diperlukan untuk kendali pompa &amp; kirim Fuzzy ke ESP32</p>
+          </div>
+        </div>
+        <button onclick="closeAdminPinModal()" class="text-[#6B6A65] hover:text-[#1C1C1A] dark:hover:text-white text-lg leading-none px-1">&times;</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="admin-pin-input" class="block text-[11px] font-mono uppercase tracking-wider text-[#6B6A65] dark:text-[#9E9C95] mb-1">Masukkan PIN Admin</label>
+          <input id="admin-pin-input" type="password" autocomplete="off" placeholder="••••••" onkeydown="if(event.key === 'Enter') submitAdminPin()" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-sm font-mono tracking-widest focus:outline-none focus:border-[#2E6F40]">
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-xs text-[#6B6A65] dark:text-[#9E9C95] cursor-pointer select-none">
+          <input id="admin-pin-remember" type="checkbox" checked class="accent-[#2E6F40] rounded">
+          <span>Ingat akses admin di browser ini</span>
+        </label>
+
+        <div id="admin-pin-error" class="hidden p-2.5 rounded-lg bg-[#DC2626]/10 border border-[#DC2626]/30 text-[11px] font-mono text-[#DC2626]"></div>
+      </div>
+
+      <div class="flex items-center gap-2 pt-1">
+        <button onclick="closeAdminPinModal()" class="px-4 py-2.5 rounded-full bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-xs font-medium text-[#6B6A65] hover:text-[#1C1C1A] dark:hover:text-white transition">
+          Batal
+        </button>
+        <button id="btn-admin-pin-submit" onclick="submitAdminPin()" class="flex-1 px-4 py-2.5 rounded-full bg-[#2E6F40] text-white text-xs font-semibold hover:opacity-90 transition">
+          Buka Mode Admin
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== JAVASCRIPT: 3D, CHARTS, FUZZY & THINGSBOARD API ==================== -->
   <script>
     // =========================================================================
@@ -1301,7 +1417,24 @@
       pollTimer: null,
       authTab: 'login',
 
-      // ThingsBoard Cloud REST API config
+      // Mode koneksi: 'proxy' (Server Auto-Login /api/tb) | 'direct' (Direct Browser API)
+      connectionMode: 'proxy',
+      proxyUrl: '/api/tb',
+      proxyMeta: {
+        configured: null,
+        serverUrl: 'https://eu.thingsboard.cloud',
+        espDeviceIdMasked: '',
+        adminPinConfigured: true
+      },
+
+      // Status proteksi PIN Admin untuk kendali aktuator & kirim Fuzzy YOLO
+      admin: {
+        unlocked: false,
+        pin: '',
+        pendingAction: null
+      },
+
+      // ThingsBoard Cloud REST API config (mode Direct Browser + interval shared)
       tb: {
         serverUrl: 'https://eu.thingsboard.cloud',
         username: '',
@@ -2882,9 +3015,21 @@
 
     // Kirim keputusan Fuzzy Mamdani Pestisida + Metadata YOLO langsung ke ESP32 via ThingsBoard Cloud
     async function dispatchYoloFuzzyToCloud(isManualClick = false) {
-      if (!app.connected || !app.tb.espDeviceId || !app.tb.jwtToken) {
-        logHttpConsole('Hubungkan ke ThingsBoard Cloud di menu Setelan terlebih dahulu untuk mengirim perintah Fuzzy ke ESP32.', 'WARN');
+      const canPushProxy = app.connectionMode === 'proxy' && app.connected;
+      const canPushDirect = app.connectionMode === 'direct' && app.connected && app.tb.espDeviceId && app.tb.jwtToken;
+
+      if (!canPushProxy && !canPushDirect) {
+        logHttpConsole('Hubungkan ke ThingsBoard Cloud terlebih dahulu sebelum mengirim perintah Fuzzy ke ESP32.', 'WARN');
         if (isManualClick) navigateTo('setelan');
+        return;
+      }
+
+      if (app.connectionMode === 'proxy' && !app.admin.unlocked) {
+        if (isManualClick) {
+          requireAdminPin(() => dispatchYoloFuzzyToCloud(true));
+        } else {
+          logHttpConsole('Auto-Kirim Cloud ditunda: buka Mode Admin (PIN) terlebih dahulu.', 'WARN');
+        }
         return;
       }
 
@@ -2906,7 +3051,8 @@
       }
 
       try {
-        await pushSharedAttributesToThingsBoard(payload);
+        const sentOk = await pushSharedAttributesToThingsBoard(payload);
+        if (!sentOk) return;
         app.yolo.lastCloudDispatchMs = Date.now();
         saveYoloLaptopConfig();
         persistYoloDetectionSnapshot({
@@ -2930,6 +3076,16 @@
     }
 
     function toggleAutoCloudDispatch(enabled, shouldSave = true) {
+      if (enabled && shouldSave && app.connectionMode === 'proxy' && !app.admin.unlocked) {
+        const chk = document.getElementById('yolo-auto-cloud-chk');
+        if (chk) chk.checked = false;
+        requireAdminPin(() => {
+          const chk2 = document.getElementById('yolo-auto-cloud-chk');
+          if (chk2) chk2.checked = true;
+          toggleAutoCloudDispatch(true, true);
+        });
+        return;
+      }
       app.yolo.autoCloudEnabled = Boolean(enabled);
       if (app.yolo.autoCloudTimer) {
         clearInterval(app.yolo.autoCloudTimer);
@@ -3135,7 +3291,7 @@
     // =========================================================================
     // 4. ACTUATOR CONTROL (AUTO FUZZY / MANUAL & SHARED ATTRIBUTES — 4 POMPA)
     // =========================================================================
-    function changeControlMode(newMode) {
+    function applyControlModeUI(newMode) {
       app.controlMode = newMode;
       const btnAuto = document.getElementById('mode-btn-auto');
       const btnManual = document.getElementById('mode-btn-manual');
@@ -3150,6 +3306,14 @@
         btnAuto.className = 'px-4 py-1.5 rounded-full text-xs font-semibold text-[#6B6A65] dark:text-[#9E9C95] transition';
         note.textContent = 'Mode MANUAL aktif: kendali langsung 4 pompa via Shared Attributes.';
       }
+    }
+
+    function changeControlMode(newMode) {
+      if (app.connectionMode === 'proxy' && app.connected && !app.admin.unlocked) {
+        requireAdminPin(() => changeControlMode(newMode));
+        return;
+      }
+      applyControlModeUI(newMode);
 
       if (app.connected) {
         pushSharedAttributesToThingsBoard({ control_mode: newMode });
@@ -3194,14 +3358,28 @@
     }
 
     function togglePumpSwitch(pumpKey) {
-      if (app.controlMode === 'AUTO' && app.activeSection !== 'listrik') {
-        changeControlMode('MANUAL');
+      const is3DPreviewOnly = app.activeSection === 'listrik' && app.connectionMode === 'proxy' && !app.admin.unlocked;
+      if (is3DPreviewOnly) {
+        const nextPreviewState = !app.pumps[pumpKey].active;
+        setPumpVisualState(pumpKey, nextPreviewState, false);
+        logHttpConsole(`Preview 3D lokal Pompa ${pumpKey} ${nextPreviewState ? 'ON' : 'OFF'} (tidak dikirim ke ESP32 — buka PIN Admin untuk kendali fisik).`, 'INFO');
+        return;
       }
+
+      if (app.connectionMode === 'proxy' && app.connected && !app.admin.unlocked) {
+        requireAdminPin(() => togglePumpSwitch(pumpKey));
+        return;
+      }
+
       const nextState = !app.pumps[pumpKey].active;
+      const attrPayload = {};
+      if (app.controlMode === 'AUTO' && app.activeSection !== 'listrik') {
+        applyControlModeUI('MANUAL');
+        attrPayload.control_mode = 'MANUAL';
+      }
       setPumpVisualState(pumpKey, nextState);
 
       if (app.connected) {
-        const attrPayload = {};
         attrPayload[`pump_${pumpKey}_cmd`] = nextState;
         pushSharedAttributesToThingsBoard(attrPayload);
       }
@@ -3358,51 +3536,304 @@
     }
 
     // =========================================================================
-    // 6. THINGSBOARD CLOUD REST API CLIENT & PERSISTENT SETTINGS
+    // 6. THINGSBOARD CLOUD CLIENT (SERVER PROXY AUTO-LOGIN + PIN ADMIN + DIRECT)
     // =========================================================================
+    const ADMIN_PIN_STORAGE_KEY = 'smart_agri_admin_pin_v1';
+
+    function loadAdminSession() {
+      try {
+        const saved = sessionStorage.getItem(ADMIN_PIN_STORAGE_KEY) || localStorage.getItem(ADMIN_PIN_STORAGE_KEY) || '';
+        if (saved) {
+          app.admin.pin = saved;
+          app.admin.unlocked = true;
+        }
+      } catch (e) { /* ignore */ }
+      updateAdminUI();
+    }
+
+    function saveAdminSession(pin, rememberInLocal) {
+      app.admin.pin = pin;
+      app.admin.unlocked = true;
+      try {
+        sessionStorage.setItem(ADMIN_PIN_STORAGE_KEY, pin);
+        if (rememberInLocal) {
+          localStorage.setItem(ADMIN_PIN_STORAGE_KEY, pin);
+        } else {
+          localStorage.removeItem(ADMIN_PIN_STORAGE_KEY);
+        }
+      } catch (e) { /* ignore */ }
+      updateAdminUI();
+    }
+
+    function clearAdminSession() {
+      app.admin.pin = '';
+      app.admin.unlocked = false;
+      app.admin.pendingAction = null;
+      try {
+        sessionStorage.removeItem(ADMIN_PIN_STORAGE_KEY);
+        localStorage.removeItem(ADMIN_PIN_STORAGE_KEY);
+      } catch (e) { /* ignore */ }
+      updateAdminUI();
+    }
+
+    function updateAdminUI() {
+      const hdrBtn   = document.getElementById('header-admin-badge');
+      const hdrLbl   = document.getElementById('header-admin-label');
+      const hdrIcon  = document.getElementById('header-admin-icon');
+      const actPill  = document.getElementById('actuator-admin-pill');
+      const proxyAdm = document.getElementById('proxy-info-admin');
+      const setBtn   = document.getElementById('btn-setelan-admin');
+
+      const isProxy = app.connectionMode === 'proxy';
+      const unlocked = !isProxy || app.admin.unlocked;
+
+      if (hdrBtn) {
+        if (!isProxy) {
+          hdrBtn.classList.add('hidden');
+        } else {
+          hdrBtn.classList.remove('hidden');
+          if (unlocked) {
+            hdrBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#2E6F40]/15 border border-[#2E6F40]/40 text-[11px] font-mono font-semibold tracking-wider uppercase text-[#2E6F40] hover:opacity-85 transition cursor-pointer';
+            if (hdrLbl) hdrLbl.textContent = 'ADMIN AKTIF';
+            if (hdrIcon) hdrIcon.innerHTML = '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>';
+          } else {
+            hdrBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[11px] font-mono font-semibold tracking-wider uppercase text-[#6B6A65] dark:text-[#9E9C95] hover:border-[#D97706] transition cursor-pointer';
+            if (hdrLbl) hdrLbl.textContent = 'PANTAU';
+            if (hdrIcon) hdrIcon.innerHTML = '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
+          }
+        }
+      }
+
+      if (actPill) {
+        if (!isProxy) {
+          actPill.classList.add('hidden');
+        } else {
+          actPill.classList.remove('hidden');
+          if (unlocked) {
+            actPill.textContent = 'ADMIN AKTIF • KENDALI TERBUKA';
+            actPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#2E6F40]/15 text-[#2E6F40] hover:opacity-85 transition cursor-pointer';
+          } else {
+            actPill.textContent = 'TERKUNCI • PIN ADMIN';
+            actPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#D97706]/15 text-[#D97706] hover:opacity-85 transition cursor-pointer';
+          }
+        }
+      }
+
+      if (proxyAdm) {
+        proxyAdm.textContent = unlocked ? 'Terbuka (Mode Admin Aktif)' : 'Terkunci (Mode Pantau)';
+        proxyAdm.className = unlocked ? 'font-mono font-semibold text-[#2E6F40]' : 'font-mono font-semibold text-[#D97706]';
+      }
+      if (setBtn) {
+        setBtn.textContent = unlocked ? 'Kunci Mode Admin' : 'Masukkan PIN';
+      }
+
+      updateConnectionModeBanner();
+    }
+
+    function onAdminBadgeClick() {
+      if (app.connectionMode !== 'proxy') {
+        navigateTo('setelan');
+        return;
+      }
+      if (app.admin.unlocked) {
+        lockAdminMode();
+      } else {
+        openAdminPinModal(null);
+      }
+    }
+
+    function onConnBannerBtnClick() {
+      if (app.connectionMode === 'proxy' && app.connected) {
+        onAdminBadgeClick();
+      } else {
+        navigateTo('setelan');
+      }
+    }
+
+    function lockAdminMode() {
+      clearAdminSession();
+      logHttpConsole('Mode Admin dikunci. Dasbor kembali ke mode pantau (read-only).', 'INFO');
+    }
+
+    function openAdminPinModal(pendingAction = null) {
+      app.admin.pendingAction = typeof pendingAction === 'function' ? pendingAction : null;
+      const modal = document.getElementById('admin-pin-modal');
+      const inp = document.getElementById('admin-pin-input');
+      const errBox = document.getElementById('admin-pin-error');
+      if (errBox) {
+        errBox.textContent = '';
+        errBox.classList.add('hidden');
+      }
+      if (inp) inp.value = '';
+      if (modal) modal.classList.remove('hidden');
+      setTimeout(() => { if (inp) inp.focus(); }, 40);
+    }
+
+    function closeAdminPinModal() {
+      app.admin.pendingAction = null;
+      const modal = document.getElementById('admin-pin-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function requireAdminPin(actionFn) {
+      if (app.connectionMode !== 'proxy' || app.admin.unlocked) {
+        if (typeof actionFn === 'function') actionFn();
+        return;
+      }
+      openAdminPinModal(actionFn);
+    }
+
+    async function submitAdminPin() {
+      const inp = document.getElementById('admin-pin-input');
+      const rememberChk = document.getElementById('admin-pin-remember');
+      const errBox = document.getElementById('admin-pin-error');
+      const btn = document.getElementById('btn-admin-pin-submit');
+
+      const pin = inp ? inp.value.trim() : '';
+      if (!pin) {
+        if (errBox) {
+          errBox.textContent = 'Harap masukkan PIN Admin terlebih dahulu.';
+          errBox.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Memverifikasi...';
+      }
+      if (errBox) errBox.classList.add('hidden');
+
+      try {
+        const res = await fetch(app.proxyUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Admin-Pin': pin
+          },
+          body: JSON.stringify({ action: 'verify_pin' })
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || `Verifikasi PIN gagal (HTTP ${res.status}).`);
+        }
+
+        const pending = app.admin.pendingAction;
+        saveAdminSession(pin, rememberChk ? rememberChk.checked : true);
+        closeAdminPinModal();
+        logHttpConsole('PIN Admin terverifikasi oleh server. Kendali pompa & YOLO aktif.', 'OK');
+
+        if (typeof pending === 'function') {
+          pending();
+        }
+      } catch (err) {
+        if (errBox) {
+          errBox.textContent = err.message || 'PIN Admin salah.';
+          errBox.classList.remove('hidden');
+        }
+        logHttpConsole(`Verifikasi PIN Admin ditolak: ${err.message}`, 'WARN');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Buka Mode Admin';
+        }
+      }
+    }
+
+    function switchConnectionMode(mode, shouldSave = true) {
+      app.connectionMode = mode === 'direct' ? 'direct' : 'proxy';
+      const btnProxy  = document.getElementById('conn-mode-proxy');
+      const btnDirect = document.getElementById('conn-mode-direct');
+      const pnlProxy  = document.getElementById('panel-conn-proxy');
+      const pnlDirect = document.getElementById('panel-conn-direct');
+
+      if (app.connectionMode === 'proxy') {
+        if (btnProxy)  btnProxy.className  = 'px-3.5 py-1.5 rounded-full text-[11px] font-semibold bg-[#1C1C1A] text-white dark:bg-[#F4F3EE] dark:text-[#1C1C1A] transition';
+        if (btnDirect) btnDirect.className = 'px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-[#6B6A65] transition';
+        if (pnlProxy)  pnlProxy.classList.remove('hidden');
+        if (pnlDirect) pnlDirect.classList.add('hidden');
+      } else {
+        if (btnDirect) btnDirect.className = 'px-3.5 py-1.5 rounded-full text-[11px] font-semibold bg-[#1C1C1A] text-white dark:bg-[#F4F3EE] dark:text-[#1C1C1A] transition';
+        if (btnProxy)  btnProxy.className  = 'px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-[#6B6A65] transition';
+        if (pnlDirect) pnlDirect.classList.remove('hidden');
+        if (pnlProxy)  pnlProxy.classList.add('hidden');
+      }
+
+      updateAdminUI();
+      if (shouldSave) saveConfigFromForm();
+    }
+
+    function onPollingSettingsChanged() {
+      saveConfigFromForm();
+      if (app.connected) {
+        startPollingLoop();
+      }
+    }
+
     function loadSavedConfig() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        Object.assign(app.tb, parsed);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.connectionMode === 'direct' || parsed.connectionMode === 'proxy') {
+            app.connectionMode = parsed.connectionMode;
+          }
+          Object.assign(app.tb, parsed);
 
-        document.getElementById('cfg-server-url').value = app.tb.serverUrl || 'https://eu.thingsboard.cloud';
-        document.getElementById('cfg-username').value = app.tb.username || '';
-        document.getElementById('cfg-password').value = app.tb.password || '';
-        document.getElementById('cfg-manual-jwt').value = app.tb.jwtToken || '';
-        document.getElementById('cfg-refresh-jwt').value = app.tb.refreshToken || '';
-        document.getElementById('cfg-esp-uuid').value = app.tb.espDeviceId || '';
-        document.getElementById('cfg-rpi-uuid').value = app.tb.rpiDeviceId || '';
-        document.getElementById('cfg-poll-ms').value = String(app.tb.pollMs || 5000);
-        document.getElementById('cfg-stale-sec').value = String(app.tb.staleTimeoutSec || 20);
-        document.getElementById('sys-tb-server').textContent = (app.tb.serverUrl || 'https://eu.thingsboard.cloud').replace(/^https?:\/\//, '');
+          document.getElementById('cfg-server-url').value = app.tb.serverUrl || 'https://eu.thingsboard.cloud';
+          document.getElementById('cfg-username').value = app.tb.username || '';
+          document.getElementById('cfg-password').value = app.tb.password || '';
+          document.getElementById('cfg-manual-jwt').value = app.tb.jwtToken || '';
+          document.getElementById('cfg-refresh-jwt').value = app.tb.refreshToken || '';
+          document.getElementById('cfg-esp-uuid').value = app.tb.espDeviceId || '';
+          document.getElementById('cfg-rpi-uuid').value = app.tb.rpiDeviceId || '';
+          document.getElementById('cfg-poll-ms').value = String(app.tb.pollMs || 5000);
+          document.getElementById('cfg-stale-sec').value = String(app.tb.staleTimeoutSec || 20);
+          document.getElementById('sys-tb-server').textContent = (app.tb.serverUrl || 'https://eu.thingsboard.cloud').replace(/^https?:\/\//, '');
 
-        if (app.tb.jwtToken && !app.tb.password) {
-          switchAuthTab('token');
+          if (app.tb.jwtToken && !app.tb.password) {
+            switchAuthTab('token');
+          }
         }
       } catch (e) {
         console.warn('Gagal membaca localStorage:', e);
       }
+      switchConnectionMode(app.connectionMode, false);
+      loadAdminSession();
     }
 
     function saveConfigFromForm() {
-      app.tb.serverUrl = document.getElementById('cfg-server-url').value.trim().replace(/\/+$/, '');
-      app.tb.username = document.getElementById('cfg-username').value.trim();
-      app.tb.password = document.getElementById('cfg-password').value;
-      const manualJwt = document.getElementById('cfg-manual-jwt').value.trim();
-      if (manualJwt) {
-        app.tb.jwtToken = manualJwt.replace(/^Bearer\s+/i, '');
+      const srvEl = document.getElementById('cfg-server-url');
+      if (srvEl && srvEl.value.trim()) {
+        app.tb.serverUrl = srvEl.value.trim().replace(/\/+$/, '');
       }
-      app.tb.refreshToken = document.getElementById('cfg-refresh-jwt').value.trim();
-      app.tb.espDeviceId = document.getElementById('cfg-esp-uuid').value.trim();
-      app.tb.rpiDeviceId = document.getElementById('cfg-rpi-uuid').value.trim();
+      const userEl = document.getElementById('cfg-username');
+      const passEl = document.getElementById('cfg-password');
+      const jwtEl  = document.getElementById('cfg-manual-jwt');
+      const refEl  = document.getElementById('cfg-refresh-jwt');
+      const espEl  = document.getElementById('cfg-esp-uuid');
+      const rpiEl  = document.getElementById('cfg-rpi-uuid');
+
+      if (userEl) app.tb.username = userEl.value.trim();
+      if (passEl) app.tb.password = passEl.value;
+      if (jwtEl && jwtEl.value.trim()) {
+        app.tb.jwtToken = jwtEl.value.trim().replace(/^Bearer\s+/i, '');
+      }
+      if (refEl) app.tb.refreshToken = refEl.value.trim();
+      if (espEl) app.tb.espDeviceId = espEl.value.trim();
+      if (rpiEl) app.tb.rpiDeviceId = rpiEl.value.trim();
+
       app.tb.pollMs = parseInt(document.getElementById('cfg-poll-ms').value, 10) || 5000;
       app.tb.staleTimeoutSec = parseInt(document.getElementById('cfg-stale-sec').value, 10) || 20;
-      document.getElementById('sys-tb-server').textContent = app.tb.serverUrl.replace(/^https?:\/\//, '');
+
+      const activeSrv = app.connectionMode === 'proxy' ? (app.proxyMeta.serverUrl || app.tb.serverUrl) : app.tb.serverUrl;
+      document.getElementById('sys-tb-server').textContent = activeSrv.replace(/^https?:\/\//, '');
 
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(app.tb));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.assign({}, app.tb, {
+          connectionMode: app.connectionMode
+        })));
       } catch (e) {
         console.warn('Gagal menyimpan localStorage:', e);
       }
@@ -3424,7 +3855,7 @@
       app.tb.jwtToken = data.token;
       app.tb.refreshToken = data.refreshToken || '';
       document.getElementById('cfg-manual-jwt').value = data.token;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(app.tb));
+      saveConfigFromForm();
       logHttpConsole('JWT Token berhasil diperoleh melalui /api/auth/login.', 'OK');
     }
 
@@ -3444,12 +3875,11 @@
       app.tb.jwtToken = data.token;
       if (data.refreshToken) app.tb.refreshToken = data.refreshToken;
       document.getElementById('cfg-manual-jwt').value = data.token;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(app.tb));
+      saveConfigFromForm();
       logHttpConsole('JWT Token berhasil diperbarui otomatis via Refresh Token.', 'OK');
     }
 
     function updateLiveQosMetrics(rttMs, payloadBytes, seqId) {
-      // 1. Delay (REST API RTT)
       document.getElementById('metric-qos-delay').textContent = rttMs.toFixed(1);
       const delayDesc = document.getElementById('metric-qos-delay-desc');
       if (delayDesc) {
@@ -3457,7 +3887,6 @@
         delayDesc.className = rttMs < 150 ? 'mt-1 text-[11px] font-mono text-[#2E6F40]' : 'mt-1 text-[11px] font-mono text-[#D97706]';
       }
 
-      // 2. Throughput (bps berdasarkan ukuran payload JSON dibagi interval polling)
       const intervalSec = Math.max(1, (app.tb.pollMs || 5000) / 1000);
       const throughputBps = Math.round((payloadBytes * 8) / intervalSec);
       document.getElementById('metric-qos-throughput').textContent = throughputBps.toLocaleString('id-ID');
@@ -3466,7 +3895,6 @@
         tpDesc.textContent = `${payloadBytes} bytes / ${intervalSec}s polling`;
       }
 
-      // 3. Packet Loss (berdasarkan kontinuitas sequence_id jika tersedia)
       if (seqId !== null && seqId !== undefined && !Number.isNaN(seqId)) {
         if (app.firstSeqId === null) {
           app.firstSeqId = seqId;
@@ -3479,7 +3907,6 @@
         document.getElementById('metric-qos-loss').textContent = '0.00';
       }
 
-      // 4. Jitter (rata-rata selisih absolut delay antar paket berturut-turut)
       app.rttHistory.push(rttMs);
       if (app.rttHistory.length > 20) app.rttHistory.shift();
       let jitterMs = 0;
@@ -3495,7 +3922,7 @@
 
     function extractTelemetryEntry(telemetryObj, aliases, index = 0) {
       const aliasList = Array.isArray(aliases) ? aliases : [aliases, `${aliases} 2`, `${aliases}_2`];
-      const availableKeys = Object.keys(telemetryObj);
+      const availableKeys = Object.keys(telemetryObj || {});
 
       for (const alias of aliasList) {
         const matchedKey = availableKeys.find(k => k.toLowerCase() === alias.toLowerCase());
@@ -3512,7 +3939,6 @@
       return null;
     }
 
-    // Diselaraskan 100% dengan key JSON dari SmartAgri_ChiliCtrl_ThingsBoard.ino
     const TELEMETRY_KEY_ALIASES = {
       tempRaw:     ['temperature_raw', 'Air_temperature', 'air_temperature', 'temperature_raw 2', 'temperature'],
       tempMa:      ['temperature_ma', 'temperature_ma 2', 'Air_temperature_ma'],
@@ -3535,140 +3961,54 @@
       objCount:    ['object_count', 'yolo_count', 'count']
     };
 
-    async function authorizedTbFetch(url, options = {}) {
-      if (!app.tb.jwtToken && app.tb.username && app.tb.password) {
-        await authenticateThingsBoard();
-      }
-      if (!app.tb.jwtToken) {
-        throw new Error('JWT Token kosong. Masukkan token di Setelan REST API.');
-      }
-
-      const headers = Object.assign({}, options.headers || {}, {
-        'X-Authorization': `Bearer ${app.tb.jwtToken}`
+    function applyServerAttributesList(attrs) {
+      if (!Array.isArray(attrs)) return;
+      attrs.forEach(item => {
+        if (!item || item.key === undefined) return;
+        if (item.key === 'active') {
+          app.serverActive = item.value === true || item.value === 'true';
+        } else if (item.key === 'lastActivityTime') {
+          app.serverLastActivity = Number(item.value) || null;
+        }
       });
-      let res = await fetch(url, Object.assign({}, options, { headers }));
-
-      if (res.status === 401) {
-        logHttpConsole('HTTP 401 Unauthorized — mencoba memperbarui JWT Token...', 'WARN');
-        if (app.tb.username && app.tb.password) {
-          await authenticateThingsBoard();
-        } else {
-          await refreshThingsBoardToken();
-        }
-        headers['X-Authorization'] = `Bearer ${app.tb.jwtToken}`;
-        res = await fetch(url, Object.assign({}, options, { headers }));
-      }
-      return res;
     }
 
-    async function fetchThingsBoardServerAttributes() {
-      if (!app.tb.espDeviceId) return;
-      try {
-        const url = `${app.tb.serverUrl}/api/plugins/telemetry/DEVICE/${app.tb.espDeviceId}/values/attributes/SERVER_SCOPE?keys=active,lastActivityTime`;
-        const res = await authorizedTbFetch(url);
-        if (!res.ok) return;
-        const attrs = await res.json();
-        if (!Array.isArray(attrs)) return;
+    function applySharedAttributesList(attrs) {
+      if (!Array.isArray(attrs)) return;
+      const attrMap = {};
+      attrs.forEach(item => {
+        if (item && item.key !== undefined) {
+          attrMap[item.key.toLowerCase()] = item.value;
+        }
+      });
 
-        attrs.forEach(item => {
-          if (!item || item.key === undefined) return;
-          if (item.key === 'active') {
-            app.serverActive = item.value === true || item.value === 'true';
-          } else if (item.key === 'lastActivityTime') {
-            app.serverLastActivity = Number(item.value) || null;
+      if (attrMap.control_mode === 'AUTO' || attrMap.control_mode === 'MANUAL') {
+        if (app.controlMode !== attrMap.control_mode) {
+          applyControlModeUI(attrMap.control_mode);
+        }
+      }
+
+      if (app.controlMode === 'MANUAL') {
+        PUMP_KEYS.forEach(pKey => {
+          const val = attrMap[`pump_${pKey}_cmd`] ?? attrMap[`pump_${pKey}`];
+          if (val !== undefined) {
+            const isOn = val === true || val === 'true' || Number(val) === 1;
+            setPumpVisualState(pKey, isOn, false);
           }
         });
-      } catch (e) {
-        // Abaikan jika token tidak memiliki izin baca SERVER_SCOPE
       }
     }
 
-    async function fetchThingsBoardSharedAttributes() {
-      if (!app.tb.espDeviceId) return;
-      try {
-        const attrUrl = `${app.tb.serverUrl}/api/plugins/telemetry/DEVICE/${app.tb.espDeviceId}/values/attributes/SHARED_SCOPE`;
-        const res = await authorizedTbFetch(attrUrl);
-        if (!res.ok) return;
-        const attrs = await res.json();
-        if (!Array.isArray(attrs)) return;
-
-        const attrMap = {};
-        attrs.forEach(item => {
-          if (item && item.key !== undefined) {
-            attrMap[item.key.toLowerCase()] = item.value;
-          }
-        });
-
-        if (attrMap.control_mode === 'AUTO' || attrMap.control_mode === 'MANUAL') {
-          if (app.controlMode !== attrMap.control_mode) {
-            app.controlMode = attrMap.control_mode;
-            const btnAuto = document.getElementById('mode-btn-auto');
-            const btnManual = document.getElementById('mode-btn-manual');
-            const note = document.getElementById('control-footer-note');
-            if (attrMap.control_mode === 'AUTO') {
-              btnAuto.className = 'px-4 py-1.5 rounded-full text-xs font-semibold bg-[#1C1C1A] text-white dark:bg-[#F4F3EE] dark:text-[#1C1C1A] transition';
-              btnManual.className = 'px-4 py-1.5 rounded-full text-xs font-semibold text-[#6B6A65] dark:text-[#9E9C95] transition';
-              note.textContent = 'Mode AUTO (FUZZY) aktif: durasi dihitung otomatis oleh ESP32.';
-            } else {
-              btnManual.className = 'px-4 py-1.5 rounded-full text-xs font-semibold bg-[#1C1C1A] text-white dark:bg-[#F4F3EE] dark:text-[#1C1C1A] transition';
-              btnAuto.className = 'px-4 py-1.5 rounded-full text-xs font-semibold text-[#6B6A65] dark:text-[#9E9C95] transition';
-              note.textContent = 'Mode MANUAL aktif: kendali langsung 4 pompa via Shared Attributes.';
-            }
-          }
-        }
-
-        if (app.controlMode === 'MANUAL') {
-          PUMP_KEYS.forEach(pKey => {
-            const val = attrMap[`pump_${pKey}_cmd`] ?? attrMap[`pump_${pKey}`];
-            if (val !== undefined) {
-              const isOn = val === true || val === 'true' || Number(val) === 1;
-              setPumpVisualState(pKey, isOn, false);
-            }
-          });
-        }
-      } catch (e) {
-        // Abaikan jika perangkat belum memiliki shared attributes
-      }
-    }
-
-    async function fetchThingsBoardTelemetry() {
-      if (!app.tb.espDeviceId) return;
-
-      const t0 = performance.now();
-      const keysUrl = `${app.tb.serverUrl}/api/plugins/telemetry/DEVICE/${app.tb.espDeviceId}/keys/timeseries`;
-      const [keysRes] = await Promise.all([
-        authorizedTbFetch(keysUrl),
-        fetchThingsBoardServerAttributes()
-      ]);
-
-      if (!keysRes.ok) {
-        throw new Error(`HTTP ${keysRes.status} saat membaca daftar keys/timeseries perangkat`);
-      }
-
-      const detectedKeys = await keysRes.json();
-      if (!Array.isArray(detectedKeys) || detectedKeys.length === 0) {
-        clearStaleTelemetryDisplay(null);
-        logHttpConsole('Terhubung ke ThingsBoard, menunggu data pertama dari perangkat (keys/timeseries masih kosong).', 'INFO');
-        return;
-      }
-
-      const valuesUrl = `${app.tb.serverUrl}/api/plugins/telemetry/DEVICE/${app.tb.espDeviceId}/values/timeseries?keys=${encodeURIComponent(detectedKeys.join(','))}&limit=24`;
-      const res = await authorizedTbFetch(valuesUrl);
-      const rttMs = Math.max(5, performance.now() - t0);
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status} saat mengambil values/timeseries perangkat`);
-      }
-
-      const rawText = await res.text();
-      const rawJson = rawText ? JSON.parse(rawText) : {};
-      const keys = Object.keys(rawJson);
+    function processThingsBoardSnapshot({ rawJson, payloadBytes, rttMs, serverAttributes, sharedAttributes, visionJson }) {
+      applyServerAttributesList(serverAttributes);
+      const keys = Object.keys(rawJson || {});
 
       if (keys.length === 0) {
         clearStaleTelemetryDisplay(null);
+        applySharedAttributesList(sharedAttributes);
         return;
       }
 
-      // Extract latest ThingsBoard timestamp across returned telemetry keys
       let latestTs = null;
       keys.forEach(k => {
         if (Array.isArray(rawJson[k]) && rawJson[k][0]?.ts) {
@@ -3677,15 +4017,14 @@
         }
       });
 
-      // Validasi Kesegaran Timestamp (Anti-Stale Data Check)
       const staleLimitMs = (app.tb.staleTimeoutSec || 20) * 1000;
       const ageMs = latestTs !== null ? (Date.now() - latestTs) : Infinity;
 
       if (latestTs === null || ageMs > staleLimitMs) {
         const wasOnline = app.espOnline;
         clearStaleTelemetryDisplay(latestTs);
-        updateLiveQosMetrics(rttMs, rawText.length, null);
-        await fetchThingsBoardSharedAttributes();
+        updateLiveQosMetrics(rttMs, payloadBytes, null);
+        applySharedAttributesList(sharedAttributes);
         if (wasOnline || app.totalSamples === 0) {
           const ageSec = latestTs ? Math.round(ageMs / 1000) : '∞';
           logHttpConsole(`ESP32 OFFLINE (Data Lama: umur data ${ageSec} dtk > batas ${app.tb.staleTimeoutSec} dtk). Kartu sensor dikosongkan ('—').`, 'WARN');
@@ -3748,7 +4087,6 @@
       const isNewPacket = latestTs !== null && latestTs !== app.lastPacketTs;
       const formattedTs = new Date(latestTs).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
-      // Extract latest 5 sensor values & compute MA(5) if server MA key is absent
       const tempRawE  = extractTelemetryEntry(rawJson, TELEMETRY_KEY_ALIASES.tempRaw, 0);
       const soil1RawE = extractTelemetryEntry(rawJson, TELEMETRY_KEY_ALIASES.soil1Raw, 0);
       const soil2RawE = extractTelemetryEntry(rawJson, TELEMETRY_KEY_ALIASES.soil2Raw, 0);
@@ -3815,21 +4153,13 @@
         fuzzyOverrides
       }, isNewPacket);
 
-      updateLiveQosMetrics(rttMs, rawText.length, seqId);
-      await fetchThingsBoardSharedAttributes();
+      updateLiveQosMetrics(rttMs, payloadBytes, seqId);
+      applySharedAttributesList(sharedAttributes);
 
-      // YOLOv11 telemetry (dari device ESP32 yang sama atau device YOLO terpisah)
-      let visionJson = rawJson;
-      if (app.tb.rpiDeviceId) {
-        const rpiRes = await authorizedTbFetch(`${app.tb.serverUrl}/api/plugins/telemetry/DEVICE/${app.tb.rpiDeviceId}/values/timeseries?keys=yolo_class,yolo_confidence,yolo_count,disease_class,confidence,object_count&limit=1`);
-        if (rpiRes.ok) {
-          visionJson = await rpiRes.json();
-        }
-      }
-
-      const clsE  = extractTelemetryEntry(visionJson, TELEMETRY_KEY_ALIASES.disease, 0);
-      const confE = extractTelemetryEntry(visionJson, TELEMETRY_KEY_ALIASES.conf, 0);
-      const cntE  = extractTelemetryEntry(visionJson, TELEMETRY_KEY_ALIASES.objCount, 0);
+      const vJson = visionJson || rawJson;
+      const clsE  = extractTelemetryEntry(vJson, TELEMETRY_KEY_ALIASES.disease, 0);
+      const confE = extractTelemetryEntry(vJson, TELEMETRY_KEY_ALIASES.conf, 0);
+      const cntE  = extractTelemetryEntry(vJson, TELEMETRY_KEY_ALIASES.objCount, 0);
       if (clsE && clsE.val !== null && !app.yolo.streamActive && !app.yolo.onnxActive) {
         const cls  = String(clsE.val);
         const conf = confE ? Number(confE.val) : null;
@@ -3838,8 +4168,135 @@
       }
     }
 
+    async function authorizedTbFetch(url, options = {}) {
+      if (!app.tb.jwtToken && app.tb.username && app.tb.password) {
+        await authenticateThingsBoard();
+      }
+      if (!app.tb.jwtToken) {
+        throw new Error('JWT Token kosong. Masukkan token di Setelan REST API.');
+      }
+
+      const headers = Object.assign({}, options.headers || {}, {
+        'X-Authorization': `Bearer ${app.tb.jwtToken}`
+      });
+      let res = await fetch(url, Object.assign({}, options, { headers }));
+
+      if (res.status === 401) {
+        logHttpConsole('HTTP 401 Unauthorized — mencoba memperbarui JWT Token...', 'WARN');
+        if (app.tb.username && app.tb.password) {
+          await authenticateThingsBoard();
+        } else {
+          await refreshThingsBoardToken();
+        }
+        headers['X-Authorization'] = `Bearer ${app.tb.jwtToken}`;
+        res = await fetch(url, Object.assign({}, options, { headers }));
+      }
+      return res;
+    }
+
+    async function fetchViaServerProxy() {
+      const t0 = performance.now();
+      const res = await fetch(`${app.proxyUrl}?t=${Date.now()}`, { cache: 'no-store' });
+      const rttMs = Math.max(5, performance.now() - t0);
+      const rawText = await res.text();
+      let data = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch (e) {
+        throw new Error(`Endpoint ${app.proxyUrl} tidak mengembalikan JSON (HTTP ${res.status}). Pastikan file api/tb.js sudah di-deploy di Vercel.`);
+      }
+
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || `Server Proxy error (HTTP ${res.status})`);
+      }
+
+      app.proxyMeta.configured = true;
+      app.proxyMeta.serverUrl = data.serverUrl || 'https://eu.thingsboard.cloud';
+      app.proxyMeta.espDeviceIdMasked = data.espDeviceIdMasked || '';
+      app.proxyMeta.adminPinConfigured = data.adminPinConfigured !== false;
+
+      const srvLabel = app.proxyMeta.serverUrl.replace(/^https?:\/\//, '');
+      const sysSrv = document.getElementById('sys-tb-server');
+      const pSrv   = document.getElementById('proxy-info-server');
+      const pDev   = document.getElementById('proxy-info-device');
+      if (sysSrv) sysSrv.textContent = srvLabel;
+      if (pSrv)   pSrv.textContent   = srvLabel;
+      if (pDev)   pDev.textContent   = app.proxyMeta.espDeviceIdMasked || 'Terhubung';
+
+      processThingsBoardSnapshot({
+        rawJson: data.telemetry || {},
+        payloadBytes: rawText.length,
+        rttMs,
+        serverAttributes: data.serverAttributes || [],
+        sharedAttributes: data.sharedAttributes || [],
+        visionJson: data.visionTelemetry || null
+      });
+    }
+
+    async function fetchViaDirectApi() {
+      if (!app.tb.espDeviceId) return;
+
+      const t0 = performance.now();
+      const basePath = `${app.tb.serverUrl}/api/plugins/telemetry/DEVICE/${app.tb.espDeviceId}`;
+      const [keysRes, serverAttrRes, sharedAttrRes] = await Promise.all([
+        authorizedTbFetch(`${basePath}/keys/timeseries`),
+        authorizedTbFetch(`${basePath}/values/attributes/SERVER_SCOPE?keys=active,lastActivityTime`).catch(() => ({ ok: false })),
+        authorizedTbFetch(`${basePath}/values/attributes/SHARED_SCOPE`).catch(() => ({ ok: false }))
+      ]);
+
+      if (!keysRes.ok) {
+        throw new Error(`HTTP ${keysRes.status} saat membaca daftar keys/timeseries perangkat`);
+      }
+
+      const detectedKeys = await keysRes.json();
+      const serverAttributes = serverAttrRes.ok ? await serverAttrRes.json().catch(() => []) : [];
+      const sharedAttributes = sharedAttrRes.ok ? await sharedAttrRes.json().catch(() => []) : [];
+
+      if (!Array.isArray(detectedKeys) || detectedKeys.length === 0) {
+        clearStaleTelemetryDisplay(null);
+        applySharedAttributesList(sharedAttributes);
+        logHttpConsole('Terhubung ke ThingsBoard, menunggu data pertama dari perangkat (keys/timeseries masih kosong).', 'INFO');
+        return;
+      }
+
+      const valuesUrl = `${basePath}/values/timeseries?keys=${encodeURIComponent(detectedKeys.join(','))}&limit=24`;
+      const res = await authorizedTbFetch(valuesUrl);
+      const rttMs = Math.max(5, performance.now() - t0);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} saat mengambil values/timeseries perangkat`);
+      }
+
+      const rawText = await res.text();
+      const rawJson = rawText ? JSON.parse(rawText) : {};
+
+      let visionJson = null;
+      if (app.tb.rpiDeviceId) {
+        const rpiRes = await authorizedTbFetch(`${app.tb.serverUrl}/api/plugins/telemetry/DEVICE/${app.tb.rpiDeviceId}/values/timeseries?keys=yolo_class,yolo_confidence,yolo_count,disease_class,confidence,object_count&limit=1`);
+        if (rpiRes.ok) {
+          visionJson = await rpiRes.json().catch(() => null);
+        }
+      }
+
+      processThingsBoardSnapshot({
+        rawJson,
+        payloadBytes: rawText.length,
+        rttMs,
+        serverAttributes,
+        sharedAttributes,
+        visionJson
+      });
+    }
+
+    async function fetchThingsBoardTelemetry() {
+      if (app.connectionMode === 'proxy') {
+        await fetchViaServerProxy();
+      } else {
+        await fetchViaDirectApi();
+      }
+    }
+
     async function manualFetchNow() {
-      if (!app.connected && !app.tb.espDeviceId) {
+      if (app.connectionMode === 'direct' && !app.connected && !app.tb.espDeviceId) {
         navigateTo('setelan');
         logHttpConsole('Isi konfigurasi ThingsBoard Cloud terlebih dahulu sebelum menarik data.', 'WARN');
         return;
@@ -3848,6 +4305,11 @@
       lbl.textContent = 'Menyinkronkan Data...';
       try {
         await fetchThingsBoardTelemetry();
+        if (!app.connected) {
+          app.connected = true;
+          updateConnectionModeBanner();
+          startPollingLoop();
+        }
         logHttpConsole('Sinkronisasi manual telemetri live selesai.', 'OK');
       } catch (err) {
         logHttpConsole(`Gagal menarik data: ${err.message}`, 'ERR');
@@ -3857,7 +4319,44 @@
     }
 
     async function pushSharedAttributesToThingsBoard(payloadObj) {
-      if (!app.tb.espDeviceId || !app.tb.jwtToken) return;
+      if (app.connectionMode === 'proxy') {
+        if (!app.admin.unlocked || !app.admin.pin) {
+          openAdminPinModal(() => pushSharedAttributesToThingsBoard(payloadObj));
+          return false;
+        }
+        try {
+          const res = await fetch(app.proxyUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Admin-Pin': app.admin.pin
+            },
+            body: JSON.stringify({
+              action: 'push_shared',
+              attributes: payloadObj
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.status === 403) {
+            clearAdminSession();
+            logHttpConsole('PIN Admin ditolak oleh server (HTTP 403). Silakan masukkan PIN Admin kembali.', 'ERR');
+            openAdminPinModal(() => pushSharedAttributesToThingsBoard(payloadObj));
+            return false;
+          }
+          if (!res.ok || !data.ok) {
+            logHttpConsole(`Gagal kirim perintah via Proxy: ${data.error || `HTTP ${res.status}`}`, 'ERR');
+            return false;
+          }
+          logHttpConsole(`Perintah terkirim via Server Proxy: ${JSON.stringify(data.pushed || payloadObj)}`, 'OK');
+          return true;
+        } catch (e) {
+          logHttpConsole(`Error kirim via Server Proxy: ${e.message}`, 'ERR');
+          return false;
+        }
+      }
+
+      // Fallback: Direct Browser REST API
+      if (!app.tb.espDeviceId || !app.tb.jwtToken) return false;
       try {
         const res = await authorizedTbFetch(`${app.tb.serverUrl}/api/plugins/telemetry/DEVICE/${app.tb.espDeviceId}/attributes/SHARED_SCOPE`, {
           method: 'POST',
@@ -3866,40 +4365,86 @@
         });
         if (res.ok) {
           logHttpConsole(`Shared Attributes terkirim: ${JSON.stringify(payloadObj)}`, 'OK');
+          return true;
         } else {
           logHttpConsole(`Gagal kirim Shared Attributes (HTTP ${res.status})`, 'ERR');
+          return false;
         }
       } catch (e) {
         logHttpConsole(`Error kirim Shared Attributes: ${e.message}`, 'ERR');
+        return false;
       }
     }
 
     function updateConnectionModeBanner() {
       const badgeLabel = document.getElementById('header-conn-label');
-      const badgeDot = document.getElementById('header-conn-dot');
-      const heading = document.getElementById('conn-banner-heading');
-      const sub = document.getElementById('conn-banner-sub');
+      const badgeDot   = document.getElementById('header-conn-dot');
+      const heading    = document.getElementById('conn-banner-heading');
+      const sub        = document.getElementById('conn-banner-sub');
+      const btn        = document.getElementById('conn-banner-btn');
+
+      const isProxy = app.connectionMode === 'proxy';
+      const srvHost = (isProxy ? (app.proxyMeta.serverUrl || app.tb.serverUrl) : app.tb.serverUrl).replace(/^https?:\/\//, '');
+      const devInfo = isProxy ? (app.proxyMeta.espDeviceIdMasked || 'ESP32 Server') : app.tb.espDeviceId;
 
       if (app.connected && app.espOnline) {
-        badgeLabel.textContent = 'LIVE THINGSBOARD';
+        badgeLabel.textContent = isProxy ? 'LIVE AUTO-CLOUD' : 'LIVE THINGSBOARD';
         badgeDot.className = 'w-2 h-2 rounded-full bg-[#2E6F40] dot-pulse';
-        heading.textContent = `Terhubung ke ThingsBoard Cloud (${app.tb.serverUrl.replace(/^https?:\/\//, '')})`;
-        sub.textContent = `Menarik telemetri real-time ESP32 UUID ${app.tb.espDeviceId} setiap ${app.tb.pollMs / 1000} detik melalui REST API.`;
+        heading.textContent = isProxy
+          ? `Live Monitoring Otomatis • Server Proxy (${srvHost})`
+          : `Terhubung ke ThingsBoard Cloud (${srvHost})`;
+        sub.textContent = isProxy
+          ? `Perangkat ${devInfo} • Polling tiap ${app.tb.pollMs / 1000} dtk tanpa login user. Status kontrol: ${app.admin.unlocked ? 'Mode Admin Aktif' : 'Terkunci PIN Admin'}.`
+          : `Menarik telemetri real-time ESP32 UUID ${devInfo} setiap ${app.tb.pollMs / 1000} detik melalui REST API.`;
+        if (btn) {
+          btn.textContent = isProxy
+            ? (app.admin.unlocked ? 'Kunci Mode Admin' : 'Buka Mode Admin (PIN)')
+            : 'Buka Setelan API';
+        }
       } else if (app.connected && !app.espOnline) {
         badgeLabel.textContent = 'ESP32 OFFLINE (DATA LAMA)';
         badgeDot.className = 'w-2 h-2 rounded-full bg-[#D97706]';
         heading.textContent = `Cloud Terhubung • ESP32 OFFLINE (Batas Stale ${app.tb.staleTimeoutSec} Detik)`;
-        sub.textContent = `API aktif memantau UUID ${app.tb.espDeviceId}, tetapi belum ada paket baru dalam ${app.tb.staleTimeoutSec} detik terakhir. Data historis lama disembunyikan.`;
+        sub.textContent = `Server memantau ${devInfo}, tetapi belum ada paket baru dalam ${app.tb.staleTimeoutSec} detik terakhir. Data historis lama disembunyikan.`;
+        if (btn) {
+          btn.textContent = isProxy
+            ? (app.admin.unlocked ? 'Kunci Mode Admin' : 'Buka Mode Admin (PIN)')
+            : 'Buka Setelan API';
+        }
       } else {
         badgeLabel.textContent = 'BELUM TERHUBUNG';
         badgeDot.className = 'w-2 h-2 rounded-full bg-[#D97706]';
-        heading.textContent = 'Belum Terhubung ke ThingsBoard Cloud';
-        sub.textContent = 'Masukkan JWT Token & Device ID ESP32 pada menu Setelan untuk mulai menarik telemetri real-time.';
+        heading.textContent = isProxy
+          ? 'Server Proxy (/api/tb) Belum Terhubung'
+          : 'Belum Terhubung ke ThingsBoard Cloud';
+        sub.textContent = isProxy
+          ? 'Pastikan file api/tb.js & Environment Variables sudah diatur di Vercel, atau beralih ke mode Direct Browser di Setelan.'
+          : 'Masukkan Email/Password atau JWT Token & Device ID ESP32 pada menu Setelan.';
+        if (btn) btn.textContent = 'Buka Setelan API';
       }
     }
 
     async function connectAndTestRestApi() {
       saveConfigFromForm();
+
+      if (app.connectionMode === 'proxy') {
+        try {
+          app.connected = true;
+          await fetchViaServerProxy();
+          updateConnectionModeBanner();
+          startPollingLoop();
+          logHttpConsole('HTTP 200 OK — Terhubung otomatis via Server Proxy (/api/tb)!', 'OK');
+        } catch (err) {
+          app.connected = false;
+          app.espOnline = false;
+          const pDev = document.getElementById('proxy-info-device');
+          if (pDev) pDev.textContent = 'Belum terkonfigurasi / Offline';
+          updateConnectionModeBanner();
+          logHttpConsole(`Koneksi Server Proxy gagal: ${err.message}`, 'ERR');
+        }
+        return;
+      }
+
       if (!app.tb.espDeviceId) {
         logHttpConsole('Harap isi ESP32 Device ID (UUID) terlebih dahulu.', 'ERR');
         return;
@@ -3910,10 +4455,10 @@
           await authenticateThingsBoard();
         }
         app.connected = true;
-        await fetchThingsBoardTelemetry();
+        await fetchViaDirectApi();
         updateConnectionModeBanner();
         startPollingLoop();
-        logHttpConsole('HTTP 200 OK — Terhubung ke ThingsBoard Cloud REST API!', 'OK');
+        logHttpConsole('HTTP 200 OK — Terhubung ke ThingsBoard Cloud REST API (Direct)!', 'OK');
       } catch (err) {
         app.connected = false;
         app.espOnline = false;
@@ -5091,13 +5636,18 @@
         initAnalyticsCharts();
         animate3DLoop();
 
-        const hasCredentials = Boolean(
-          app.tb.jwtToken ||
-          (app.tb.username && app.tb.password) ||
-          app.tb.refreshToken
-        );
-        if (app.tb.espDeviceId && hasCredentials) {
+        if (app.connectionMode === 'proxy') {
+          // Otomatis konek via Vercel Serverless Proxy (/api/tb) tanpa login user
           connectAndTestRestApi();
+        } else {
+          const hasCredentials = Boolean(
+            app.tb.jwtToken ||
+            (app.tb.username && app.tb.password) ||
+            app.tb.refreshToken
+          );
+          if (app.tb.espDeviceId && hasCredentials) {
+            connectAndTestRestApi();
+          }
         }
       } catch (err) {
         console.error('Initialization error:', err);
