@@ -756,6 +756,9 @@
                 <p class="text-xs text-[#6B6A65] dark:text-[#9E9C95]">
                   Relay CH1 (GPIO26) • Input: Kelembapan Tanah (3× YL-69) &amp; Suhu Udara
                 </p>
+                <p id="pump-reason-air" class="text-[11px] font-mono text-sky-700 dark:text-sky-300 bg-sky-500/5 border border-sky-500/20 rounded-lg px-2.5 py-1">
+                  Menunggu keputusan ESP32...
+                </p>
               </div>
               <div class="flex items-center gap-3 shrink-0">
                 <span id="pump-state-txt-air" class="text-xs font-mono text-[#6B6A65]">OFF</span>
@@ -777,6 +780,9 @@
                 </div>
                 <p class="text-xs text-[#6B6A65] dark:text-[#9E9C95]">
                   Relay CH2 (GPIO27) • Input: Jadwal RTC (HST), Kelembapan Tanah, Suhu &amp; pH Media
+                </p>
+                <p id="pump-reason-nutrisi" class="text-[11px] font-mono text-[#2E6F40] dark:text-emerald-300 bg-[#2E6F40]/5 border border-[#2E6F40]/20 rounded-lg px-2.5 py-1">
+                  Menunggu keputusan ESP32...
                 </p>
               </div>
               <div class="flex items-center gap-3 shrink-0">
@@ -800,6 +806,9 @@
                 <p class="text-xs text-[#6B6A65] dark:text-[#9E9C95]">
                   Relay CH3 (GPIO23) • Input YOLOv11: Antraknosa &amp; Bercak Daun (Cercospora)
                 </p>
+                <p id="pump-reason-fungisida" class="text-[11px] font-mono text-[#D97706] bg-[#D97706]/5 border border-[#D97706]/20 rounded-lg px-2.5 py-1">
+                  Menunggu keputusan ESP32...
+                </p>
               </div>
               <div class="flex items-center gap-3 shrink-0">
                 <span id="pump-state-txt-fungisida" class="text-xs font-mono text-[#6B6A65]">OFF</span>
@@ -821,6 +830,9 @@
                 </div>
                 <p class="text-xs text-[#6B6A65] dark:text-[#9E9C95]">
                   Relay CH4 (GPIO14) • Input YOLOv11: Kerusakan Hama Thrips
+                </p>
+                <p id="pump-reason-insektisida" class="text-[11px] font-mono text-rose-700 dark:text-rose-300 bg-rose-500/5 border border-rose-500/20 rounded-lg px-2.5 py-1">
+                  Menunggu keputusan ESP32...
                 </p>
               </div>
               <div class="flex items-center gap-3 shrink-0">
@@ -887,6 +899,100 @@
             </svg>
             <span id="btn-manual-fetch-label">Sinkronisasi Data Sekarang</span>
           </button>
+        </div>
+      </section>
+
+      <!-- Log Keputusan ESP32 (Live Serial Monitor -> ThingsBoard -> Web) -->
+      <section class="rounded-2xl bg-white dark:bg-[#1D1D1B] border border-[#E6E2D8] dark:border-[#2E2E2A] overflow-hidden">
+        <!-- Header -->
+        <div class="p-5 border-b border-[#E6E2D8] dark:border-[#2E2E2A] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-mono tracking-widest uppercase text-[#6B6A65] dark:text-[#9E9C95]">
+                — HASIL KEPUTUSAN SERIAL MONITOR ESP32 • LIVE CLOUD
+              </span>
+              <span id="decision-source-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#F6F4EF] dark:bg-[#141413] text-[#6B6A65]">
+                MENUNGGU ESP32
+              </span>
+            </div>
+            <h3 class="text-xl font-bold text-[#1C1C1A] dark:text-[#F4F3EE] mt-0.5">
+              Log Keputusan Aktuator (Air, Nutrisi, Fungisida &amp; Insektisida)
+            </h3>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Category Filter Pills -->
+            <div class="inline-flex flex-wrap p-1 rounded-full bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] gap-0.5">
+              <button onclick="setDecisionFilter('ALL')" data-dec-filter="ALL" class="dec-filter-btn px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold bg-[#1C1C1A] text-white dark:bg-[#F4F3EE] dark:text-[#1C1C1A] transition">Semua</button>
+              <button onclick="setDecisionFilter('AIR')" data-dec-filter="AIR" class="dec-filter-btn px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold text-[#6B6A65] dark:text-[#9E9C95] hover:text-[#1C1C1A] dark:hover:text-white transition">Air</button>
+              <button onclick="setDecisionFilter('NUTRISI')" data-dec-filter="NUTRISI" class="dec-filter-btn px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold text-[#6B6A65] dark:text-[#9E9C95] hover:text-[#1C1C1A] dark:hover:text-white transition">Nutrisi</button>
+              <button onclick="setDecisionFilter('FUNGISIDA')" data-dec-filter="FUNGISIDA" class="dec-filter-btn px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold text-[#6B6A65] dark:text-[#9E9C95] hover:text-[#1C1C1A] dark:hover:text-white transition">Fungisida</button>
+              <button onclick="setDecisionFilter('INSEKTISIDA')" data-dec-filter="INSEKTISIDA" class="dec-filter-btn px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold text-[#6B6A65] dark:text-[#9E9C95] hover:text-[#1C1C1A] dark:hover:text-white transition">Insektisida</button>
+            </div>
+
+            <button onclick="exportDecisionLogTxt()" class="px-3 py-1.5 rounded-full bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[11px] font-mono font-semibold text-[#2E6F40] hover:border-[#2E6F40] transition">
+              Export TXT
+            </button>
+            <button onclick="clearDecisionLogs()" class="px-3 py-1.5 rounded-full bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] text-[11px] font-mono font-semibold text-[#6B6A65] hover:text-[#DC2626] hover:border-[#DC2626] transition">
+              Bersihkan
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Latest Decision Cards -->
+        <div class="p-5 pb-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="p-3.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">POMPA AIR • CH1</span>
+              <span id="dec-ts-air" class="text-[10px] font-mono text-[#6B6A65]">—</span>
+            </div>
+            <p id="dec-card-air" class="text-xs text-[#1C1C1A] dark:text-[#F4F3EE] leading-relaxed">
+              Menunggu pembacaan kelembapan tanah &amp; suhu dari ESP32...
+            </p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-[#2E6F40] dark:text-emerald-400">POMPA NUTRISI • CH2</span>
+              <span id="dec-ts-nutrisi" class="text-[10px] font-mono text-[#6B6A65]">—</span>
+            </div>
+            <p id="dec-card-nutrisi" class="text-xs text-[#1C1C1A] dark:text-[#F4F3EE] leading-relaxed">
+              Menunggu jadwal pemeriksaan kelayakan nutrisi &amp; pH...
+            </p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-[#D97706]">FUNGISIDA • CH3</span>
+              <span id="dec-ts-fungisida" class="text-[10px] font-mono text-[#6B6A65]">—</span>
+            </div>
+            <p id="dec-card-fungisida" class="text-xs text-[#1C1C1A] dark:text-[#F4F3EE] leading-relaxed">
+              Menunggu hasil deteksi jamur (antraknosa / cercospora)...
+            </p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[#F6F4EF] dark:bg-[#141413] border border-[#E6E2D8] dark:border-[#2E2E2A] space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">INSEKTISIDA • CH4</span>
+              <span id="dec-ts-insektisida" class="text-[10px] font-mono text-[#6B6A65]">—</span>
+            </div>
+            <p id="dec-card-insektisida" class="text-xs text-[#1C1C1A] dark:text-[#F4F3EE] leading-relaxed">
+              Menunggu hasil deteksi hama thrips dari kamera...
+            </p>
+          </div>
+        </div>
+
+        <!-- Chronological Serial-Style Decision Feed -->
+        <div class="px-5 pb-5">
+          <div class="rounded-xl bg-[#161615] border border-[#2E2E2A] overflow-hidden">
+            <div class="px-3.5 py-2 border-b border-[#2E2E2A] flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+              <span>RIWAYAT KEPUTUSAN KRONOLOGIS (SERIAL MONITOR ESP32)</span>
+              <span id="decision-log-count">0 entri</span>
+            </div>
+            <div id="esp32-decision-log-list" class="p-3 h-56 overflow-y-auto font-mono text-[11px] space-y-1.5 leading-relaxed text-zinc-200">
+              <div class="text-zinc-500">Belum ada catatan keputusan dari ESP32. Saat pompa menyala/mati atau evaluasi Fuzzy berjalan, penjelasan lengkap akan muncul di sini.</div>
+            </div>
+          </div>
         </div>
       </section>
     </div>
@@ -1526,6 +1632,20 @@
         nutrisi:     { active: false, count: 0, fuzzySec: null, timer: null },
         fungisida:   { active: false, count: 0, fuzzySec: null, timer: null },
         insektisida: { active: false, count: 0, fuzzySec: null, timer: null }
+      },
+
+      // Log Keputusan Serial Monitor ESP32 -> Web
+      decisions: {
+        source: 'standby', // 'esp32' | 'estimated' | 'standby'
+        filter: 'ALL',
+        latest: {
+          air:         { text: '', ts: '—' },
+          nutrisi:     { text: '', ts: '—' },
+          fungisida:   { text: '', ts: '—' },
+          insektisida: { text: '', ts: '—' }
+        },
+        entries: [], // { tsMs, timeStr, category, message, source }
+        seenKeys: new Set()
       }
     };
 
@@ -3958,8 +4078,330 @@
       fuzzyInsek:  ['fuzzy_insektisida_sec', 'fuzzy_insektisida_dur', 'durasi_insektisida'],
       disease:     ['disease_class', 'yolo_class', 'class_name'],
       conf:        ['confidence', 'yolo_confidence', 'conf'],
-      objCount:    ['object_count', 'yolo_count', 'count']
+      objCount:    ['object_count', 'yolo_count', 'count'],
+      decAir:      ['decision_air'],
+      decNut:      ['decision_nutrisi'],
+      decFung:     ['decision_fungisida'],
+      decInsek:    ['decision_insektisida'],
+      decLog:      ['decision_log'],
+      nutAlpha:    ['nutrient_alpha'],
+      nutStatus:   ['nutrient_status']
     };
+
+    // =========================================================================
+    // 6A. LOG KEPUTUSAN SERIAL MONITOR ESP32 -> WEB (LIVE + PERSISTEN)
+    // =========================================================================
+    const DECISION_LOG_STORAGE_KEY = 'smart_agri_esp32_decision_log_v1';
+    const MAX_DECISION_ENTRIES = 60;
+
+    function parseDecisionCategory(rawText, fallbackCat = 'SISTEM') {
+      const s = String(rawText || '').trim();
+      const m = s.match(/^\[(AIR|NUTRISI|FUNGISIDA|INSEKTISIDA|SISTEM|MANUAL|SAFETY)\]\s*(.*)$/i);
+      if (m) {
+        let cat = m[1].toUpperCase();
+        if (cat === 'MANUAL' || cat === 'SAFETY') cat = fallbackCat;
+        return { category: cat, cleanMsg: m[2] || s };
+      }
+      const low = s.toLowerCase();
+      if (low.includes('pompa air') || low.includes('penyiraman')) return { category: 'AIR', cleanMsg: s };
+      if (low.includes('nutrisi')) return { category: 'NUTRISI', cleanMsg: s };
+      if (low.includes('fungisida')) return { category: 'FUNGISIDA', cleanMsg: s };
+      if (low.includes('insektisida')) return { category: 'INSEKTISIDA', cleanMsg: s };
+      return { category: fallbackCat, cleanMsg: s };
+    }
+
+    function formatTimeFromMs(tsMs) {
+      if (!tsMs) return '—';
+      return new Date(Number(tsMs)).toLocaleTimeString('id-ID', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    }
+
+    function saveDecisionLogsToStorage() {
+      try {
+        localStorage.setItem(DECISION_LOG_STORAGE_KEY, JSON.stringify({
+          latest: app.decisions.latest,
+          entries: app.decisions.entries.slice(0, MAX_DECISION_ENTRIES)
+        }));
+      } catch (e) { /* ignore */ }
+    }
+
+    function loadDecisionLogsFromStorage() {
+      try {
+        const raw = localStorage.getItem(DECISION_LOG_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.latest && typeof parsed.latest === 'object') {
+          ['air', 'nutrisi', 'fungisida', 'insektisida'].forEach(k => {
+            if (parsed.latest[k] && parsed.latest[k].text) {
+              app.decisions.latest[k] = parsed.latest[k];
+            }
+          });
+        }
+        if (Array.isArray(parsed.entries)) {
+          app.decisions.entries = parsed.entries.slice(0, MAX_DECISION_ENTRIES);
+          app.decisions.entries.forEach(e => {
+            app.decisions.seenKeys.add(`${e.category}|${e.message}`);
+          });
+        }
+        renderDecisionPanel();
+      } catch (e) { /* ignore */ }
+    }
+
+    function pushDecisionEntry(category, message, tsMs, source = 'esp32') {
+      const clean = String(message || '').trim();
+      if (!clean) return;
+      const cat = String(category || 'SISTEM').toUpperCase();
+      const tsNum = Number(tsMs || Date.now());
+      const timeStr = formatTimeFromMs(tsNum);
+
+      // Hindari duplikasi beruntun pada kategori yang sama (karena heartbeat 5 detik)
+      const latestSameCat = app.decisions.entries.find(e => e.category === cat);
+      if (latestSameCat && latestSameCat.message === clean) {
+        return;
+      }
+
+      // Cek apakah timestamp + pesan persis sudah pernah masuk dari bootstrap historis
+      const exactKey = `${tsNum}|${cat}|${clean}`;
+      if (app.decisions.seenKeys.has(exactKey)) return;
+      app.decisions.seenKeys.add(exactKey);
+
+      app.decisions.entries.push({
+        tsMs: tsNum,
+        timeStr,
+        category: cat,
+        message: clean,
+        source
+      });
+      // Urutkan terbaru di atas
+      app.decisions.entries.sort((a, b) => b.tsMs - a.tsMs);
+      if (app.decisions.entries.length > MAX_DECISION_ENTRIES) {
+        app.decisions.entries.length = MAX_DECISION_ENTRIES;
+      }
+    }
+
+    function updatePumpDecisionCard(pumpKey, text, tsMs) {
+      if (!text) return;
+      const timeStr = formatTimeFromMs(tsMs);
+      app.decisions.latest[pumpKey] = { text: String(text), ts: timeStr };
+    }
+
+    function setDecisionFilter(filterKey) {
+      app.decisions.filter = filterKey || 'ALL';
+      document.querySelectorAll('.dec-filter-btn').forEach(btn => {
+        const active = btn.getAttribute('data-dec-filter') === app.decisions.filter;
+        btn.className = active
+          ? 'dec-filter-btn px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold bg-[#1C1C1A] text-white dark:bg-[#F4F3EE] dark:text-[#1C1C1A] transition'
+          : 'dec-filter-btn px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold text-[#6B6A65] dark:text-[#9E9C95] hover:text-[#1C1C1A] dark:hover:text-white transition';
+      });
+      renderDecisionPanel();
+    }
+
+    function renderDecisionPanel() {
+      const badge = document.getElementById('decision-source-badge');
+      if (badge) {
+        if (app.decisions.source === 'esp32') {
+          badge.textContent = 'LIVE SERIAL ESP32';
+          badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#2E6F40]/15 text-[#2E6F40]';
+        } else if (app.decisions.source === 'estimated') {
+          badge.textContent = 'ESTIMASI TELEMETRI (UPDATE FIRMWARE ESP32)';
+          badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#D97706]/15 text-[#D97706]';
+        } else {
+          badge.textContent = 'MENUNGGU ESP32';
+          badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#F6F4EF] dark:bg-[#141413] text-[#6B6A65]';
+        }
+      }
+
+      // Perbarui 4 kartu ringkasan & 4 baris inline pada "Mode & Perangkat"
+      ['air', 'nutrisi', 'fungisida', 'insektisida'].forEach(k => {
+        const item = app.decisions.latest[k];
+        const cardEl   = document.getElementById(`dec-card-${k}`);
+        const tsEl     = document.getElementById(`dec-ts-${k}`);
+        const inlineEl = document.getElementById(`pump-reason-${k}`);
+        if (item && item.text) {
+          if (cardEl)   cardEl.textContent = item.text;
+          if (tsEl)     tsEl.textContent   = item.ts || '—';
+          if (inlineEl) inlineEl.textContent = `Keputusan (${item.ts || '—'}): ${item.text}`;
+        }
+      });
+
+      const listEl  = document.getElementById('esp32-decision-log-list');
+      const countEl = document.getElementById('decision-log-count');
+      if (!listEl) return;
+
+      const filtered = app.decisions.filter === 'ALL'
+        ? app.decisions.entries
+        : app.decisions.entries.filter(e => e.category === app.decisions.filter);
+
+      if (countEl) countEl.textContent = `${filtered.length} entri`;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="text-zinc-500">Belum ada catatan keputusan untuk filter ini.</div>';
+        return;
+      }
+
+      const catBadgeMap = {
+        AIR:         'bg-sky-500/20 text-sky-300 border-sky-500/40',
+        NUTRISI:     'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        FUNGISIDA:   'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        INSEKTISIDA: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+        SISTEM:      'bg-zinc-600/30 text-zinc-300 border-zinc-500/40'
+      };
+
+      listEl.innerHTML = filtered.map(entry => {
+        const bCls = catBadgeMap[entry.category] || catBadgeMap.SISTEM;
+        const srcTag = entry.source === 'estimated'
+          ? '<span class="text-[9px] text-amber-400/80 ml-1">[EST]</span>'
+          : '';
+        return `
+          <div class="flex items-start gap-2 py-1 border-b border-white/5 last:border-b-0">
+            <span class="text-zinc-500 shrink-0">[${escapeHtml(entry.timeStr)}]</span>
+            <span class="px-1.5 py-0.2 rounded border text-[9px] font-bold shrink-0 ${bCls}">${escapeHtml(entry.category)}</span>
+            <span class="text-zinc-200 break-words">${escapeHtml(entry.message)}${srcTag}</span>
+          </div>`;
+      }).join('');
+    }
+
+    function ingestEsp32Decisions(rawJson, latestTs, fallbackCtx) {
+      const decAirE   = extractTelemetryEntry(rawJson, TELEMETRY_KEY_ALIASES.decAir, 0);
+      const decNutE   = extractTelemetryEntry(rawJson, TELEMETRY_KEY_ALIASES.decNut, 0);
+      const decFungE  = extractTelemetryEntry(rawJson, TELEMETRY_KEY_ALIASES.decFung, 0);
+      const decInsekE = extractTelemetryEntry(rawJson, TELEMETRY_KEY_ALIASES.decInsek, 0);
+      const decLogE   = extractTelemetryEntry(rawJson, TELEMETRY_KEY_ALIASES.decLog, 0);
+
+      const hasNativeEsp32Logs = Boolean(decAirE || decNutE || decFungE || decInsekE || decLogE);
+
+      if (hasNativeEsp32Logs) {
+        app.decisions.source = 'esp32';
+
+        // Tarik seluruh histori (hingga 24 sampel terakhir) untuk decision_log & per pompa
+        const seriesSpecs = [
+          { alias: TELEMETRY_KEY_ALIASES.decAir,   cat: 'AIR',         pumpKey: 'air' },
+          { alias: TELEMETRY_KEY_ALIASES.decNut,   cat: 'NUTRISI',     pumpKey: 'nutrisi' },
+          { alias: TELEMETRY_KEY_ALIASES.decFung,  cat: 'FUNGISIDA',   pumpKey: 'fungisida' },
+          { alias: TELEMETRY_KEY_ALIASES.decInsek, cat: 'INSEKTISIDA', pumpKey: 'insektisida' },
+          { alias: TELEMETRY_KEY_ALIASES.decLog,   cat: 'SISTEM',      pumpKey: null }
+        ];
+
+        seriesSpecs.forEach(spec => {
+          const firstE = extractTelemetryEntry(rawJson, spec.alias, 0);
+          if (!firstE) return;
+          const arr = rawJson[firstE.key] || [];
+          // Iterasi dari paling lama ke terbaru agar deduplikasi beruntun akurat
+          for (let i = arr.length - 1; i >= 0; i--) {
+            const item = arr[i];
+            if (!item || item.value === undefined || item.value === null) continue;
+            const parsed = parseDecisionCategory(String(item.value), spec.cat);
+            const itemTs = item.ts ? Number(item.ts) : latestTs;
+            pushDecisionEntry(parsed.category, parsed.cleanMsg, itemTs, 'esp32');
+          }
+          if (spec.pumpKey) {
+            updatePumpDecisionCard(spec.pumpKey, String(firstE.val), firstE.ts || latestTs);
+          }
+        });
+
+        saveDecisionLogsToStorage();
+        renderDecisionPanel();
+        return;
+      }
+
+      // Fallback cerdas jika firmware ESP32 belum di-update dengan key decision_*
+      app.decisions.source = 'estimated';
+      const soilAvg = (fallbackCtx.soil1Raw !== null && fallbackCtx.soil2Raw !== null && fallbackCtx.soil3Raw !== null)
+        ? ((fallbackCtx.soil1Raw + fallbackCtx.soil2Raw + fallbackCtx.soil3Raw) / 3)
+        : null;
+      const tStr = fallbackCtx.tempRaw !== null ? `${fallbackCtx.tempRaw.toFixed(1)}°C` : '—';
+      const mStr = soilAvg !== null ? `${soilAvg.toFixed(1)}%` : '—';
+      const phStr = fallbackCtx.phRaw !== null ? `${fallbackCtx.phRaw.toFixed(2)}` : '—';
+
+      const durAir   = fallbackCtx.fuzzyOverrides.air ?? app.pumps.air.fuzzySec ?? 0;
+      const durNut   = fallbackCtx.fuzzyOverrides.nutrisi ?? app.pumps.nutrisi.fuzzySec ?? 0;
+      const durFung  = fallbackCtx.fuzzyOverrides.fungisida ?? app.pumps.fungisida.fuzzySec ?? 0;
+      const durInsek = fallbackCtx.fuzzyOverrides.insektisida ?? app.pumps.insektisida.fuzzySec ?? 0;
+
+      // 1. Air
+      let msgAir = '';
+      if (app.pumps.air.active) {
+        msgAir = `Pompa Air ON selama ${durAir.toFixed(2)} dtk karena kelembapan tanah ${mStr} (< 70%) dan suhu ${tStr}`;
+      } else if (soilAvg !== null && soilAvg >= 70) {
+        msgAir = `Pompa Air OFF — Kelembapan tanah mencapai ${mStr} (>= 70%, cukup basah)`;
+      } else if (fallbackCtx.tempRaw === null) {
+        msgAir = `Pompa Air OFF — Suhu DHT11 belum terbaca (Kelembapan ${mStr})`;
+      } else {
+        msgAir = `Pompa Air standby (Fuzzy ${durAir.toFixed(2)} dtk) — Kelembapan ${mStr}, Suhu ${tStr}`;
+      }
+      updatePumpDecisionCard('air', msgAir, latestTs);
+      pushDecisionEntry('AIR', msgAir, latestTs, 'estimated');
+
+      // 2. Nutrisi
+      let msgNut = '';
+      if (app.pumps.nutrisi.active) {
+        msgNut = `Pompa Nutrisi ON selama ${durNut.toFixed(1)} dtk — Kondisi layak (pH ${phStr}, M ${mStr}, T ${tStr})`;
+      } else if (fallbackCtx.phRaw !== null) {
+        msgNut = `Pompa Nutrisi OFF — Evaluasi pH ${phStr}, Kelembapan ${mStr}, Suhu ${tStr}`;
+      } else {
+        msgNut = `Pompa Nutrisi standby — Menunggu siklus pembacaan pH & nutrisi`;
+      }
+      updatePumpDecisionCard('nutrisi', msgNut, latestTs);
+      pushDecisionEntry('NUTRISI', msgNut, latestTs, 'estimated');
+
+      // 3. Fungisida
+      const clsLbl = app.yolo.label || 'Daun Sehat';
+      let msgFung = app.pumps.fungisida.active
+        ? `Pompa Fungisida ON selama ${durFung.toFixed(2)} dtk — Deteksi ${clsLbl}`
+        : (durFung > 0
+            ? `Durasi Fuzzy Fungisida terakhir ${durFung.toFixed(2)} dtk (${clsLbl})`
+            : `Pompa Fungisida OFF — Tidak ada target jamur (${clsLbl})`);
+      updatePumpDecisionCard('fungisida', msgFung, latestTs);
+      pushDecisionEntry('FUNGISIDA', msgFung, latestTs, 'estimated');
+
+      // 4. Insektisida
+      let msgInsek = app.pumps.insektisida.active
+        ? `Pompa Insektisida ON selama ${durInsek.toFixed(2)} dtk — Deteksi ${clsLbl}`
+        : (durInsek > 0
+            ? `Durasi Fuzzy Insektisida terakhir ${durInsek.toFixed(2)} dtk (${clsLbl})`
+            : `Pompa Insektisida OFF — Tidak ada target thrips (${clsLbl})`);
+      updatePumpDecisionCard('insektisida', msgInsek, latestTs);
+      pushDecisionEntry('INSEKTISIDA', msgInsek, latestTs, 'estimated');
+
+      saveDecisionLogsToStorage();
+      renderDecisionPanel();
+    }
+
+    function clearDecisionLogs() {
+      app.decisions.entries = [];
+      app.decisions.seenKeys.clear();
+      try {
+        localStorage.removeItem(DECISION_LOG_STORAGE_KEY);
+      } catch (e) { /* ignore */ }
+      renderDecisionPanel();
+      logHttpConsole('Riwayat log keputusan ESP32 di browser dibersihkan.', 'INFO');
+    }
+
+    function exportDecisionLogTxt() {
+      if (app.decisions.entries.length === 0) {
+        logHttpConsole('Belum ada catatan keputusan ESP32 untuk di-export.', 'WARN');
+        return;
+      }
+      const lines = [
+        '=== LOG KEPUTUSAN SISTEM SMART AGRICULTURE CABAI RAWIT (ESP32) ===',
+        `Diekspor: ${new Date().toLocaleString('id-ID')}`,
+        ''
+      ];
+      app.decisions.entries.forEach(e => {
+        lines.push(`[${e.timeStr}] [${e.category}] ${e.message}`);
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `log_keputusan_esp32_${Date.now()}.txt`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      logHttpConsole(`Export TXT log keputusan berhasil (${app.decisions.entries.length} entri).`, 'OK');
+    }
 
     function applyServerAttributesList(attrs) {
       if (!Array.isArray(attrs)) return;
@@ -4166,6 +4608,11 @@
         const cnt  = cntE ? Math.round(Number(cntE.val)) : 0;
         updateYoloUI(cls, conf, cnt, null, { timestamp: formattedTs });
       }
+
+      // Perbarui tampilan & riwayat log keputusan Serial Monitor dari ESP32
+      ingestEsp32Decisions(rawJson, latestTs, {
+        tempRaw, soil1Raw, soil2Raw, soil3Raw, phRaw, fuzzyOverrides
+      });
     }
 
     async function authorizedTbFetch(url, options = {}) {
@@ -5632,6 +6079,7 @@
       try {
         loadSavedConfig();
         loadYoloLaptopConfig();
+        loadDecisionLogsFromStorage();
         init3DChamber();
         initAnalyticsCharts();
         animate3DLoop();
